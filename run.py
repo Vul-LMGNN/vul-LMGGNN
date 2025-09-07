@@ -89,7 +89,6 @@ def validate(model, device, test_loader, epoch):
 
     print('Valid set: Average loss: {:.4f}, Accuracy: {:.2f}%, Precision: {:.2f}%, Recall: {:.2f}%, F1: {:.2f}%'.format(
         test_loss, accuracy * 100, precision * 100, recall * 100, f1 * 100))
-    print()
 
     return test_loss, accuracy, precision, recall, f1
 
@@ -162,6 +161,7 @@ if __name__ == '__main__':
             if early_stopping >= patience:
                 print("Early stopping")
                 break
+        print()
     print(f"Training finished. Best F1: {best_f1:.4f}")
     plot_validation_loss(losses, 'workspace/validation_loss.png')
 

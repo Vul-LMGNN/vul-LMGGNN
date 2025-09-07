@@ -73,8 +73,8 @@ def run_kaggle_train(
     else:
         autoencoder_path = "data/model/autoencoder.pt"
         compressed_dim = bertggnn.model["compressed_dim"]
-        model = Devign2Linear(gated_graph_conv_args, conv_args, emb_size, device).to(device)
-        best_model = Devign2Linear(gated_graph_conv_args, conv_args, emb_size, device).to(device)
+        model = Devign1(gated_graph_conv_args, device).to(device)
+        best_model = Devign1(gated_graph_conv_args, device).to(device)
 
     optimizer = torch.optim.AdamW(
         model.parameters(), 
@@ -84,8 +84,11 @@ def run_kaggle_train(
 
     # Train loop
     best_f1 = 0.0
+    best_loss = float('inf')
     losses = []
-    
+    early_stopping = 0
+    patience = 10
+
     for epoch in range(1, epochs + 1):
         train(model, device, train_loader, optimizer, epoch)
         loss, acc, precision, recall, f1 = validate(model, device, val_loader, epoch)
@@ -93,6 +96,16 @@ def run_kaggle_train(
         if best_f1 < f1:
             best_f1 = f1
             torch.save(model.state_dict(), best_path)
+        if loss < best_loss:
+            best_loss = loss
+            early_stopping = 0
+        else:
+            early_stopping += 1
+            print(f"Early stopping: {early_stopping}")
+            if early_stopping >= patience:
+                print("Early stopping")
+                break
+        print()
 
     plot_validation_loss(losses, os.path.join(figure_save_path, 'validation_loss.png'))
     print(f"Training finished. Best F1: {best_f1:.4f}")
