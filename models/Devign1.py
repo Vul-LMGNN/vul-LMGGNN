@@ -21,7 +21,10 @@ class Devign1(nn.Module):
         
     def forward(self, data):
         # Extract input data
-        x_in, edge_index = data.x, data.edge_index
+        x_in, ast_edges, cfg_edges, cdg_edges, ddg_edges = data.x, data.ast_edge_index, data.cfg_edge_index, data.cdg_edge_index, data.ddg_edge_index
+
+        # Combine all edges
+        edge_index = torch.cat([ast_edges, cfg_edges, cdg_edges, ddg_edges], dim=1)
         
         # Graph convolution
         x_gnn = self.ggnn(x_in, edge_index)
