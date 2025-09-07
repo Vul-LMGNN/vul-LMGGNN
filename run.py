@@ -139,6 +139,7 @@ if __name__ == '__main__':
     )
 
     best_f1 = 0.0
+    best_loss = float('inf')
     NUM_EPOCHS = context.epochs
     PATH = args.path
     losses = []
@@ -152,6 +153,9 @@ if __name__ == '__main__':
             best_f1 = f1
             if PATH:
                 torch.save(model.state_dict(), PATH)
+        if loss < best_loss:
+            best_loss = loss
+            early_stopping = 0
         else:
             early_stopping += 1
             print(f"Early stopping: {early_stopping}")
