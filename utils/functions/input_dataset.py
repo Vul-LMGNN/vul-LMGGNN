@@ -16,4 +16,4 @@ class InputDataset(TorchDataset):
         return data
 
     def get_loader(self, batch_size, shuffle=True):
-        return DataLoader(dataset=self, batch_size=batch_size, shuffle=shuffle, drop_last=True)
+        return DataLoader(dataset=self, batch_size=batch_size, shuffle=shuffle, drop_last=False)
