@@ -6,7 +6,7 @@ from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_sc
 from tqdm import tqdm
 
 import configs
-from models.Devign1 import Devign1
+from models.StageGGNN import StageGGNN
 from models.Devign2Linear import Devign2Linear
 from models.LMGNN import BertGGCN
 from test import test
@@ -128,8 +128,8 @@ if __name__ == '__main__':
     else:
         autoencoder_path = "data/model/autoencoder.pt"
         compressed_dim = Bertggnn.model["compressed_dim"]
-        model = Devign1(gated_graph_conv_args, device).to(device)
-        model_test = Devign1(gated_graph_conv_args, device).to(device)
+        model = StageGGNN(gated_graph_conv_args, emb_size, device).to(device)
+        model_test = StageGGNN(gated_graph_conv_args, emb_size, device).to(device)
 
     optimizer = torch.optim.AdamW(
         model.parameters(), 
