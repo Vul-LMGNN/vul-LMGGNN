@@ -2,6 +2,7 @@ import os
 import torch
 
 import configs
+from models.StageGGNN import StageGGNN
 from models.Devign1 import Devign1
 from models.Devign2 import Devign2
 from models.Devign2Linear import Devign2Linear
@@ -85,9 +86,9 @@ def run_kaggle_train(
     # Train loop
     best_f1 = 0.0
     best_loss = float('inf')
-    losses = []
     early_stopping = 0
     patience = 10
+    losses = []
 
     for epoch in range(1, epochs + 1):
         train(model, device, train_loader, optimizer, epoch)

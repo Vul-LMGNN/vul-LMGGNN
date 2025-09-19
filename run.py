@@ -6,7 +6,7 @@ from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_sc
 from tqdm import tqdm
 
 import configs
-from models.Devign1 import Devign1
+from models.StageGGNN import StageGGNN
 from models.Devign2Linear import Devign2Linear
 from models.LMGNN import BertGGCN
 from test import test
@@ -38,10 +38,10 @@ def train(model, device, train_loader, optimizer, epoch):
     for batch_idx, batch in progress_bar:
         batch.to(device)
 
-        y_pred = model(batch)
+        y_pred = model(batch)  # logits
         model.zero_grad()
         batch.y = batch.y.squeeze().float()
-        loss = F.binary_cross_entropy(y_pred.squeeze(-1), batch.y)
+        loss = F.binary_cross_entropy_with_logits(y_pred.squeeze(-1), batch.y)
         loss.backward()
         optimizer.step()
 
@@ -69,14 +69,13 @@ def validate(model, device, test_loader, epoch):
     for batch_idx, batch in progress_bar:
         batch.to(device)
         with torch.no_grad():
-            y_ = model(batch)
+            y_ = model(batch)  # logits
 
         batch.y = batch.y.squeeze().float()
-        # BCE on probabilities
-        test_loss += F.binary_cross_entropy(y_.squeeze(-1), batch.y).item()
-        probs = y_.squeeze(-1)
+        # BCE on logits
+        test_loss += F.binary_cross_entropy_with_logits(y_.squeeze(-1), batch.y).item()
+        probs = torch.sigmoid(y_.squeeze(-1))
         pred = (probs > 0.5).long()
-
         y_true.extend(batch.y.cpu().numpy())
         y_pred.extend(pred.cpu().numpy())
         progress_bar.set_postfix({"loss": f"{test_loss:.4f}"})
@@ -128,8 +127,8 @@ if __name__ == '__main__':
     else:
         autoencoder_path = "data/model/autoencoder.pt"
         compressed_dim = Bertggnn.model["compressed_dim"]
-        model = Devign1(gated_graph_conv_args, device).to(device)
-        model_test = Devign1(gated_graph_conv_args, device).to(device)
+        model = StageGGNN(gated_graph_conv_args, emb_size, device).to(device)
+        model_test = StageGGNN(gated_graph_conv_args, emb_size, device).to(device)
 
     optimizer = torch.optim.AdamW(
         model.parameters(), 
