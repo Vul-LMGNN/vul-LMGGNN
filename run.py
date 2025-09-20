@@ -7,7 +7,6 @@ from tqdm import tqdm
 
 import configs
 from models.StageGGNN import StageGGNN
-from models.Devign2Linear import Devign2Linear
 from models.LMGNN import BertGGCN
 from test import test
 from utils.data.helper import check_split_exists, loads
@@ -91,10 +90,13 @@ def validate(model, device, test_loader, epoch):
 
     return test_loss, accuracy, precision, recall, f1
 
+
 if __name__ == '__main__':
     parser: ArgumentParser = ArgumentParser()
     parser.add_argument('-m', '--modeLM', action='store_true', help='Specify the mode for LMTrain')
     parser.add_argument('-p', '--path', default="data/model/model.pth", help='Specify the path for the model')
+    parser.add_argument('-e', '--explain', action='store_true', help='Specify the mode for Explain')
+    parser.add_argument('-t', '--train', action='store_true', help='Specify the mode for Train')
 
     args = parser.parse_args()
 
@@ -130,42 +132,42 @@ if __name__ == '__main__':
         model = StageGGNN(gated_graph_conv_args, emb_size, device).to(device)
         model_test = StageGGNN(gated_graph_conv_args, emb_size, device).to(device)
 
-    optimizer = torch.optim.AdamW(
-        model.parameters(), 
-        lr=Bertggnn.learning_rate, 
-        weight_decay=Bertggnn.weight_decay
-    )
+    if args.train:
+        optimizer = torch.optim.AdamW(
+            model.parameters(), 
+            lr=Bertggnn.learning_rate, 
+            weight_decay=Bertggnn.weight_decay
+        )
 
-    best_f1 = 0.0
-    best_loss = float('inf')
-    NUM_EPOCHS = context.epochs
-    PATH = args.path
-    losses = []
-    early_stopping = 0
-    patience = 10
-    for epoch in range(1, NUM_EPOCHS + 1):
-        train(model, device, train_loader, optimizer, epoch)
-        loss, acc, precision, recall, f1 = validate(model, device, val_loader, epoch)
-        losses.append(loss)
-        if f1 > best_f1:
-            best_f1 = f1
-            if PATH:
+        best_f1 = 0.0
+        best_loss = float('inf')
+        NUM_EPOCHS = context.epochs
+        PATH = args.path
+        losses = []
+        early_stopping = 0
+        patience = 10
+
+        for epoch in range(1, NUM_EPOCHS + 1):
+            train(model, device, train_loader, optimizer, epoch)
+            loss, acc, precision, recall, f1 = validate(model, device, val_loader, epoch)
+            losses.append(loss)
+            if f1 > best_f1:
+                best_f1 = f1
                 torch.save(model.state_dict(), PATH)
-        if loss < best_loss:
-            best_loss = loss
-            early_stopping = 0
-        else:
-            early_stopping += 1
-            print(f"Early stopping: {early_stopping}")
-            if early_stopping >= patience:
-                print("Early stopping")
-                break
-        print()
-    print(f"Training finished. Best F1: {best_f1:.4f}")
-    plot_validation_loss(losses, 'workspace/validation_loss.png')
+            if loss < best_loss:
+                best_loss = loss
+                early_stopping = 0
+            else:
+                early_stopping += 1
+                print(f"Early stopping: {early_stopping}")
+                if early_stopping >= patience:
+                    print("Early stopping")
+                    break
+            print()
+        print(f"Training finished. Best F1: {best_f1:.4f}")
+        plot_validation_loss(losses, 'workspace/validation_loss.png') 
 
-    # Load best model and test
-    if PATH:
+        # Load best model and test
         model_test.load_state_dict(torch.load(PATH))
         print("Testing full")
         test(model_test, device, test_loader, 'workspace/')
@@ -173,7 +175,6 @@ if __name__ == '__main__':
         test(model_test, device, test_short_loader, 'workspace/')
         print("Testing long")
         test(model_test, device, test_long_loader, 'workspace/')
-
 
 
 
