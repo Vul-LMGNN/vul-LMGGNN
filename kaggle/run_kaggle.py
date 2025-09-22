@@ -5,7 +5,6 @@ import configs
 from models.StageGGNN import StageGGNN
 from models.Devign1 import Devign1
 from models.Devign2 import Devign2
-from models.Devign2Linear import Devign2Linear
 from models.LMGNN import BertGGCN
 from run import train, validate, plot_validation_loss
 from test import test
@@ -19,7 +18,7 @@ def run_kaggle_train(
     kaggle_working_dir: str = '/kaggle/working/',
     model_filename: str = 'devign2.pt',
     autoencoder_filename: str = 'autoencoder.pt',
-    finetune_filename: str = 'graphcodebert_finetune.pt',
+    finetune_file: str = 'graphcodebert_finetune.pt',
     hugging_path_filename: str = 'graphcodebert_finetune_hf',
     batch_size: int = 12,
     epochs: int = 30,
@@ -32,7 +31,6 @@ def run_kaggle_train(
     figure_save_path = os.path.join(kaggle_working_dir, 'figures')
 
     input_dir = os.path.join(data_dir, 'input')
-    finetune_file = os.path.join(data_dir, 'model', finetune_filename)
     
     hugging_path = os.path.join(output_model_dir, hugging_path_filename)
     best_path = os.path.join(output_model_dir, model_filename)
