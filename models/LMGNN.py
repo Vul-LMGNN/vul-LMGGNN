@@ -61,7 +61,9 @@ class BertGGCN(nn.Module):
         tokenizer.save_pretrained(out)
 
     def forward(self, data):
-        x_in, edge_index, func_text = data.x, data.edge_index, data.func
+        x_in, ast_edges, cfg_edges, cdg_edges, ddg_edges, func_text = data.x, data.ast_edge_index, data.cfg_edge_index, data.cdg_edge_index, data.ddg_edge_index, data.func
+        edge_index = torch.cat([ast_edges, cfg_edges, cdg_edges, ddg_edges], dim=1)
+        
         x_gnn_input = self.in_proj(x_in)
         x_gnn = self.ggnn(x_gnn_input, edge_index)
         graph_representation = global_mean_pool(x_gnn, data.batch)
