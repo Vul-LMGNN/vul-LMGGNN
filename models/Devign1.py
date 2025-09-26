@@ -35,7 +35,8 @@ class Devign1(nn.Module):
         # Classification
         logits = self.classifier(graph_representation)
         
-        return logits
+        probs = torch.sigmoid(logits)
+        return probs
 
     def save(self, path):
         print(path)

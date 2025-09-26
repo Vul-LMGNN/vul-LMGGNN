@@ -40,10 +40,10 @@ def train(model, device, train_loader, optimizer, epoch):
     for batch_idx, batch in progress_bar:
         batch.to(device)
 
-        y_pred = model(batch)  # logits
+        y_pred = model(batch)
         model.zero_grad()
         batch.y = batch.y.squeeze().float()
-        loss = F.binary_cross_entropy_with_logits(y_pred.squeeze(-1), batch.y)
+        loss = F.binary_cross_entropy(y_pred.squeeze(-1), batch.y)
         loss.backward()
         optimizer.step()
 
@@ -71,12 +71,12 @@ def validate(model, device, test_loader, epoch):
     for batch_idx, batch in progress_bar:
         batch.to(device)
         with torch.no_grad():
-            y_ = model(batch)  # logits
+            y_ = model(batch)
 
         batch.y = batch.y.squeeze().float()
-        # BCE on logits
-        test_loss += F.binary_cross_entropy_with_logits(y_.squeeze(-1), batch.y).item()
-        probs = torch.sigmoid(y_.squeeze(-1))
+        # BCE on probabilities
+        test_loss += F.binary_cross_entropy(y_.squeeze(-1), batch.y).item()
+        probs = y_.squeeze(-1)
         pred = (probs > 0.5).long()
         y_true.extend(batch.y.cpu().numpy())
         y_pred.extend(pred.cpu().numpy())

@@ -28,14 +28,14 @@ def test(model, device, test_loader, figure_save_path = '', threshold: float = 0
     for batch_idx, batch in enumerate(test_loader):
         batch.to(device)
         with torch.no_grad():
-            y_ = model(batch)  # logits
+            y_ = model(batch)
 
         batch.y = batch.y.squeeze().float()
-        # BCE on logits
-        test_loss += F.binary_cross_entropy_with_logits(y_.squeeze(-1), batch.y).item()
+        # BCE on probabilities
+        test_loss += F.binary_cross_entropy(y_.squeeze(-1), batch.y).item()
 
-        probs = torch.sigmoid(y_.squeeze(-1))
-        pred = (probs > threshold).long()
+        probs = y_.squeeze(-1)
+        pred = (probs > 0.5).long()
         y_true.extend(batch.y.cpu().numpy())
         y_pred.extend(pred.cpu().numpy())
         y_probs.extend(probs.cpu().numpy())

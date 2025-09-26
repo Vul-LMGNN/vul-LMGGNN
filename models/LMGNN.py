@@ -62,26 +62,22 @@ class BertGGCN(nn.Module):
         tokenizer.save_pretrained(out)
 
     def forward(self, data):
-        # the DataLoader format
-        # DataBatch(x=[1640, 101], edge_index=[2, 933], y=[8], func=[8], batch=[1640], ptr=[9])
-
-        # if self.training:
-        #     self.update_nodes(data)
-
-        x, ast_edges, cfg_edges, cdg_edges, ddg_edges, func_text = data.x, data.ast_edge_index, data.cfg_edge_index, data.cdg_edge_index, data.ddg_edge_index, data.func
-        x = self.in_proj(x)
-        edge_index = torch.cat([ast_edges, cfg_edges, cdg_edges, ddg_edges], dim=1)
-        x = self.ggnn(x, edge_index)
-        graph_representation = global_mean_pool(x, data.batch)
-        logit_ggnn = self.classifier_ggnn(graph_representation)
-
+        x_in, edge_index, func_text = data.x, data.edge_index, data.func
+        x_gnn_input = self.in_proj(x_in)
+        x_gnn = self.ggnn(x_gnn_input, edge_index)
+        x_conv = self.conv(x_gnn, x_in)
         input_ids, attention_mask = encode_input(func_text, self.tokenizer)
         cls_feats = self.bert_model(input_ids.to(self.device), attention_mask.to(self.device))[0][:, 0]
-        cls_logit = self.classifier_bert(cls_feats.to(self.device))
-
-        pred = (logit_ggnn + 1e-10) * self.k + cls_logit * (1 - self.k)
-        # pred = torch.log(pred)
-
+        cls_logit = self.classifier(cls_feats.to(self.device))  # [B, 2]
+        # Convert 2-class to 1-class
+        s_cls = cls_logit[:, 1] - cls_logit[:, 0]  # [B]
+        
+        # Normalize cả 2 về [0, 1] bằng sigmoid
+        x_conv_norm = torch.sigmoid(x_conv)  # [0, 1]
+        s_cls_norm = torch.sigmoid(s_cls)    # [0, 1]
+        
+        # Combine với fixed weights
+        pred = x_conv_norm * self.k + s_cls_norm.unsqueeze(-1) * (1 - self.k)
         return pred
 
     # def update_nodes(self, data):
