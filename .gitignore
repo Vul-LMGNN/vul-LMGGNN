@@ -8,3 +8,6 @@ __pycache__/
 *.npz
 *.pt
 *.png
+
+workspace/
+data/split/splits_reveal.json

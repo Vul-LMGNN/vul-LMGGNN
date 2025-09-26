@@ -2,11 +2,13 @@ import torch
 import torch.nn as nn
 import os
 
+from torch_geometric.nn import global_mean_pool
 from torch_geometric.nn.conv import GatedGraphConv
 from transformers import AutoModel, AutoTokenizer
+from transformers import RobertaTokenizer, RobertaModel
 
 from .GraphCodeBERT import GraphCodeBertClassifier
-from .layers import Conv, encode_input
+from .layers import encode_input
 
 
 class BertGGCN(nn.Module):
@@ -16,19 +18,26 @@ class BertGGCN(nn.Module):
         self.in_proj = nn.Linear(emb_size, gated_graph_conv_args["out_channels"]).to(device)
         self.k = k
         self.ggnn = GatedGraphConv(**gated_graph_conv_args).to(device)
-        self.conv = Conv(**conv_args,
-                         fc_1_size=gated_graph_conv_args["out_channels"] + emb_size,
-                         fc_2_size=gated_graph_conv_args["out_channels"]).to(device)
-        self.nb_class = 2
+        self.nb_class = 1
         
-        if not os.path.exists(hugging_path):
-            self.convert_pt_to_hf(finetune_file, hugging_path)
-        
-        self.tokenizer = AutoTokenizer.from_pretrained(hugging_path)
-        self.bert_model = AutoModel.from_pretrained(hugging_path).to(device)
+        # if not os.path.exists(hugging_path):
+        #     self.convert_pt_to_hf(finetune_file, hugging_path)
+            
+        # self.tokenizer = AutoTokenizer.from_pretrained(hugging_path)
+        # self.bert_model = AutoModel.from_pretrained(hugging_path).to(device)
+
+        self.tokenizer = RobertaTokenizer.from_pretrained("microsoft/codebert-base")
+        self.bert_model = RobertaModel.from_pretrained("microsoft/codebert-base").to(device)
         
         self.feat_dim = self.bert_model.config.hidden_size
-        self.classifier = torch.nn.Linear(self.feat_dim, self.nb_class).to(device)
+        self.classifier_bert = torch.nn.Linear(self.feat_dim, self.nb_class).to(device)
+
+        self.classifier_ggnn = nn.Sequential(
+            nn.Linear(gated_graph_conv_args["out_channels"], 128), 
+            nn.ReLU(),
+            nn.Dropout(0.5), 
+            nn.Linear(128, 1) 
+        ).to(device)
         self.device = device
 
     def convert_pt_to_hf(self, finetune_file, out):
@@ -70,6 +79,22 @@ class BertGGCN(nn.Module):
         # Combine với fixed weights
         pred = x_conv_norm * self.k + s_cls_norm.unsqueeze(-1) * (1 - self.k)
         return pred
+
+    # def update_nodes(self, data):
+
+    #     for n_id, node in data.x.items():
+    #         # Get node's code
+    #         node_code = node.get_code()
+    #         tokenized_code = self.tokenizer(node_code, True)
+
+    #         input_ids, attention_mask = encode_input(tokenized_code, self.tokenizer_bert)
+    #         cls_feats = self.bert_model(input_ids.to("cuda"), attention_mask.to("cuda"))[0][:, 0]
+
+    #         source_embedding = np.mean(cls_feats.cpu().detach().numpy(), 0)
+    #         # The node representation is the concatenation of label and source embeddings
+    #         embedding = np.concatenate((np.array([node.type]), source_embedding), axis=0)
+    #         # print(node.label, node.properties.properties.get("METHOD_FULL_NAME"))
+    #         data.x = embedding
 
     def save(self, path):
         print(path)
