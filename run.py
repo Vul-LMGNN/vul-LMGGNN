@@ -1,5 +1,6 @@
 from argparse import ArgumentParser
 import os
+import json
 import torch
 import torch.nn.functional as F
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
@@ -8,10 +9,12 @@ from tqdm import tqdm
 import configs
 from models.StageGGNN import StageGGNN
 from models.LMGNN import BertGGCN
+from models.Devign1 import Devign1Feature
 from test import test
 from utils.data.helper import check_split_exists, loads
 from utils.data.input import train_val_test_split, load_split_datasets
 from utils.figure.plot import plot_validation_loss
+from utils.functions.input_dataset import InputDataset
 
 PATHS = configs.Paths()
 FILES = configs.Files()
@@ -97,6 +100,10 @@ if __name__ == '__main__':
     parser.add_argument('-p', '--path', default="data/model/model.pth", help='Specify the path for the model')
     parser.add_argument('-e', '--explain', action='store_true', help='Specify the mode for Explain')
     parser.add_argument('-t', '--train', action='store_true', help='Specify the mode for Train')
+    # Export graph features using trained Devign1 weights (no split file)
+    parser.add_argument('--export_features', action='store_true', help='Export graph features (JSONLines) for Reveal')
+    parser.add_argument('--devign_model_path', type=str, default='data/model/devign1.pt', help='Path to trained Devign1 weights')
+    parser.add_argument('--feature_out', type=str, default='workspace/GGNNinput_graph_ggnn.jsonlines', help='Output JSONLines file path')
 
     args = parser.parse_args()
 
@@ -131,6 +138,40 @@ if __name__ == '__main__':
         compressed_dim = Bertggnn.model["compressed_dim"]
         model = StageGGNN(gated_graph_conv_args, emb_size, device).to(device)
         model_test = StageGGNN(gated_graph_conv_args, emb_size, device).to(device)
+
+    # Only export features and exit
+    if args.export_features:
+        os.makedirs(os.path.dirname(args.feature_out), exist_ok=True)
+        feature_model = Devign1Feature(gated_graph_conv_args, device).to(device)
+
+        # Load trained Devign1 weights into feature extractor (strict=False to ignore classifier)
+        state = torch.load(args.devign_model_path, map_location=device)
+        missing, unexpected = feature_model.load_state_dict(state, strict=False)
+        if len(missing) > 0:
+            print(f"[warn] missing keys when loading into feature model: {missing}")
+        if len(unexpected) > 0:
+            print(f"[warn] unexpected keys in state dict: {unexpected}")
+
+        feature_model.eval()
+
+        # Export in original dataset order to align with split indices
+        full_dataset = InputDataset(input_dataset)
+        full_loader = full_dataset.get_loader(context.batch_size, shuffle=False)
+
+        with open(args.feature_out, 'w') as fout:
+            progress = tqdm(enumerate(full_loader), total=len(full_loader), desc="Export all (orig order)")
+            for _, batch in progress:
+                batch.to(device)
+                with torch.no_grad():
+                    feats = feature_model(batch)  # [B, D]
+                feats_cpu = feats.detach().cpu().numpy()
+                targets_cpu = batch.y.squeeze().long().detach().cpu().numpy()
+                for i in range(feats_cpu.shape[0]):
+                    rec = {"graph_feature": feats_cpu[i].tolist(), "target": int(targets_cpu[i])}
+                    fout.write(json.dumps(rec) + "\n")
+
+        print(f"Wrote features to {args.feature_out}")
+        raise SystemExit(0)
 
     if args.train:
         optimizer = torch.optim.AdamW(

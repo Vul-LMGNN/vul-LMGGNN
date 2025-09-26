@@ -5,6 +5,7 @@ import os
 from torch_geometric.nn import global_mean_pool
 from torch_geometric.nn.conv import GatedGraphConv
 from transformers import AutoModel, AutoTokenizer
+from transformers import RobertaTokenizer, RobertaModel
 
 from .GraphCodeBERT import GraphCodeBertClassifier
 from .layers import encode_input
@@ -19,11 +20,14 @@ class BertGGCN(nn.Module):
         self.ggnn = GatedGraphConv(**gated_graph_conv_args).to(device)
         self.nb_class = 1
         
-        if not os.path.exists(hugging_path):
-            self.convert_pt_to_hf(finetune_file, hugging_path)
-        
-        self.tokenizer = AutoTokenizer.from_pretrained(hugging_path)
-        self.bert_model = AutoModel.from_pretrained(hugging_path).to(device)
+        # if not os.path.exists(hugging_path):
+        #     self.convert_pt_to_hf(finetune_file, hugging_path)
+            
+        # self.tokenizer = AutoTokenizer.from_pretrained(hugging_path)
+        # self.bert_model = AutoModel.from_pretrained(hugging_path).to(device)
+
+        self.tokenizer = RobertaTokenizer.from_pretrained("microsoft/codebert-base")
+        self.bert_model = RobertaModel.from_pretrained("microsoft/codebert-base").to(device)
         
         self.feat_dim = self.bert_model.config.hidden_size
         self.classifier_bert = torch.nn.Linear(self.feat_dim, self.nb_class).to(device)

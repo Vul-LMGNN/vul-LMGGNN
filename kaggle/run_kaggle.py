@@ -20,6 +20,7 @@ def run_kaggle_train(
     autoencoder_filename: str = 'autoencoder.pt',
     finetune_file: str = 'graphcodebert_finetune.pt',
     hugging_path_filename: str = 'graphcodebert_finetune_hf',
+    checkpoint_path: str = '',
     batch_size: int = 12,
     epochs: int = 30,
     k: float = 0.6,
@@ -33,6 +34,7 @@ def run_kaggle_train(
     input_dir = os.path.join(data_dir, 'input')
     
     hugging_path = os.path.join(output_model_dir, hugging_path_filename)
+    last_checkpoint_path = os.path.join(output_model_dir, "last_checkpoint" + model_filename)
     best_path = os.path.join(output_model_dir, model_filename)
 
     os.makedirs(output_model_dir, exist_ok=True)
@@ -70,10 +72,12 @@ def run_kaggle_train(
         model = BertGGCN(gated_graph_conv_args, conv_args, emb_size, device, k, hugging_path, finetune_file).to(device)
         best_model = BertGGCN(gated_graph_conv_args, conv_args, emb_size, device, k, hugging_path, finetune_file).to(device)
     else:
-        autoencoder_path = "data/model/autoencoder.pt"
-        compressed_dim = bertggnn.model["compressed_dim"]
         model = Devign1(gated_graph_conv_args, device).to(device)
         best_model = Devign1(gated_graph_conv_args, device).to(device)
+
+    if checkpoint_path:
+        print(f"Loading checkpoint from {checkpoint_path}")
+        model.load_state_dict(torch.load(checkpoint_path, map_location=device))
 
     optimizer = torch.optim.AdamW(
         model.parameters(), 
@@ -90,6 +94,7 @@ def run_kaggle_train(
 
     for epoch in range(1, epochs + 1):
         train(model, device, train_loader, optimizer, epoch)
+        torch.save(model.state_dict(), last_checkpoint_path)
         loss, acc, precision, recall, f1 = validate(model, device, val_loader, epoch)
         losses.append(loss)
         if best_f1 < f1:
