@@ -41,7 +41,7 @@ def train(model, device, train_loader, optimizer, epoch):
         batch.to(device)
 
         y_pred = model(batch)
-        model.zero_grad()
+        optimizer.zero_grad()
         batch.y = batch.y.squeeze().float()
         loss = F.binary_cross_entropy(y_pred.squeeze(-1), batch.y)
         loss.backward()
