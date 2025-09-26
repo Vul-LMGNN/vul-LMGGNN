@@ -9,7 +9,7 @@ from tqdm import tqdm
 import configs
 from models.StageGGNN import StageGGNN
 from models.LMGNN import BertGGCN
-from models.Devign1 import Devign1Feature
+from models.Devign1 import Devign1Feature, Devign1
 from test import test
 from utils.data.helper import check_split_exists, loads
 from utils.data.input import train_val_test_split, load_split_datasets
@@ -97,7 +97,7 @@ def validate(model, device, test_loader, epoch):
 if __name__ == '__main__':
     parser: ArgumentParser = ArgumentParser()
     parser.add_argument('-m', '--modeLM', action='store_true', help='Specify the mode for LMTrain')
-    parser.add_argument('-p', '--path', default="data/model/model.pth", help='Specify the path for the model')
+    parser.add_argument('-p', '--path', default="data/model/devign1.pt", help='Specify the path for the model')
     parser.add_argument('-e', '--explain', action='store_true', help='Specify the mode for Explain')
     parser.add_argument('-t', '--train', action='store_true', help='Specify the mode for Train')
     # Export graph features using trained Devign1 weights (no split file)
@@ -134,10 +134,8 @@ if __name__ == '__main__':
         model = BertGGCN(gated_graph_conv_args, conv_args, emb_size, device, hugging_path=hugging_path, finetune_file=finetune_file).to(device)
         model_test = BertGGCN(gated_graph_conv_args, conv_args, emb_size, device, hugging_path=hugging_path, finetune_file=finetune_file).to(device)
     else:
-        autoencoder_path = "data/model/autoencoder.pt"
-        compressed_dim = Bertggnn.model["compressed_dim"]
-        model = StageGGNN(gated_graph_conv_args, emb_size, device).to(device)
-        model_test = StageGGNN(gated_graph_conv_args, emb_size, device).to(device)
+        model = Devign1(gated_graph_conv_args, device).to(device)
+        model_test = Devign1(gated_graph_conv_args, device).to(device)
 
     # Only export features and exit
     if args.export_features:
@@ -188,25 +186,25 @@ if __name__ == '__main__':
         early_stopping = 0
         patience = 10
 
-        for epoch in range(1, NUM_EPOCHS + 1):
-            train(model, device, train_loader, optimizer, epoch)
-            loss, acc, precision, recall, f1 = validate(model, device, val_loader, epoch)
-            losses.append(loss)
-            if f1 > best_f1:
-                best_f1 = f1
-                torch.save(model.state_dict(), PATH)
-            if loss < best_loss:
-                best_loss = loss
-                early_stopping = 0
-            else:
-                early_stopping += 1
-                print(f"Early stopping: {early_stopping}")
-                if early_stopping >= patience:
-                    print("Early stopping")
-                    break
-            print()
-        print(f"Training finished. Best F1: {best_f1:.4f}")
-        plot_validation_loss(losses, 'workspace/validation_loss.png') 
+        # for epoch in range(1, NUM_EPOCHS + 1):
+        #     train(model, device, train_loader, optimizer, epoch)
+        #     loss, acc, precision, recall, f1 = validate(model, device, val_loader, epoch)
+        #     losses.append(loss)
+        #     if f1 > best_f1:
+        #         best_f1 = f1
+        #         torch.save(model.state_dict(), PATH)
+        #     if loss < best_loss:
+        #         best_loss = loss
+        #         early_stopping = 0
+        #     else:
+        #         early_stopping += 1
+        #         print(f"Early stopping: {early_stopping}")
+        #         if early_stopping >= patience:
+        #             print("Early stopping")
+        #             break
+        #     print()
+        # print(f"Training finished. Best F1: {best_f1:.4f}")
+        # plot_validation_loss(losses, 'workspace/validation_loss.png') 
 
         # Load best model and test
         model_test.load_state_dict(torch.load(PATH))

@@ -17,15 +17,14 @@ def run_kaggle_train(
     data_dir: str = '/kaggle/input/lm-train/LMTrain/data/',
     kaggle_working_dir: str = '/kaggle/working/',
     model_filename: str = 'devign2.pt',
-    autoencoder_filename: str = 'autoencoder.pt',
     finetune_file: str = 'graphcodebert_finetune.pt',
     hugging_path_filename: str = 'graphcodebert_finetune_hf',
     checkpoint_path: str = '',
+    best_path: str = '',
     batch_size: int = 12,
     epochs: int = 30,
     k: float = 0.6,
     mode_lm: bool = True,
-    autoencoder_path: str = "",
     split_dir: str = "",
 ):
     output_model_dir = os.path.join(kaggle_working_dir, 'trained_models')
@@ -35,7 +34,7 @@ def run_kaggle_train(
     
     hugging_path = os.path.join(output_model_dir, hugging_path_filename)
     last_checkpoint_path = os.path.join(output_model_dir, "last_checkpoint" + model_filename)
-    best_path = os.path.join(output_model_dir, model_filename)
+    # best_path = os.path.join(output_model_dir, model_filename)
 
     os.makedirs(output_model_dir, exist_ok=True)
     os.makedirs(figure_save_path, exist_ok=True)

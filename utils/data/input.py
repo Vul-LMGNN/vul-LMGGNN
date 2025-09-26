@@ -83,6 +83,7 @@ def train_val_test_split(data_frame: pd.DataFrame, shuffle=True, save_path=None)
 
 
 def load_split_datasets(path, dataset):
+    print(f"Loading split datasets from {path}")
     indices = load_split_indices(path, 'split_idx.pkl')
 
     def by_idx(idxs):
