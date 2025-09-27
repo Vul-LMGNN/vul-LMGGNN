@@ -9,8 +9,9 @@ from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_sc
 from tqdm import tqdm
 from models.GraphCodeBERT import GraphCodeBertClassifier
 from utils.figure.plot import plot_confusion_matrix, plot_roc_curve
-from utils.data.helper import read
-from utils.data.input import train_val_test_split
+import configs
+from utils.data.helper import loads, check_split_exists
+from utils.data.input import train_val_test_split, load_split_datasets
 
 torch.manual_seed(2020)
 
@@ -134,23 +135,35 @@ def test(model, device, test_loader, figure_save_path: str = ''):
     
 
 if  __name__ == '__main__':
-    raw_data = read('data/raw/', 'dataset.json')
-    print(f"Total samples after filtering: {len(raw_data)}")
-    train_dataset, test_dataset, val_dataset = train_val_test_split(raw_data, shuffle=True)
+    PATHS = configs.Paths()
+    context = configs.Process()
 
-    train_data = train_dataset.dataset["func"].tolist()
-    val_data = val_dataset.dataset["func"].tolist()
-    test_data = test_dataset.dataset["func"].tolist()
+    input_df = loads(PATHS.input)
+    print(f"Total samples: {len(input_df)}")
 
-    train_labels = torch.tensor(train_dataset.dataset["target"].values).to(torch.int64)
-    val_labels = torch.tensor(val_dataset.dataset["target"].values).to(torch.int64)
-    test_labels = torch.tensor(test_dataset.dataset["target"].values).to(torch.int64)
+    split_dir = PATHS.split
+    if check_split_exists(split_dir):
+        train_dataset, val_dataset, test_dataset, _, _ = load_split_datasets(split_dir, input_df)
+    else:
+        train_dataset, val_dataset, test_dataset, _, _ = train_val_test_split(input_df, shuffle=context.shuffle, save_path=split_dir)
 
-    train_nums = train_dataset.dataset.index.tolist()
-    val_nums = val_dataset.dataset.index.tolist()
-    test_nums = test_dataset.dataset.index.tolist()
+    train_df = train_dataset.dataset
+    val_df = val_dataset.dataset
+    test_df = test_dataset.dataset
 
-    batch_size = 128
+    train_data = train_df["func"].tolist()
+    val_data = val_df["func"].tolist()
+    test_data = test_df["func"].tolist()
+
+    train_labels = torch.tensor(train_df["target"].values).to(torch.int64)
+    val_labels = torch.tensor(val_df["target"].values).to(torch.int64)
+    test_labels = torch.tensor(test_df["target"].values).to(torch.int64)
+
+    train_nums = train_df.index.tolist()
+    val_nums = val_df.index.tolist()
+    test_nums = test_df.index.tolist()
+
+    batch_size = context.batch_size
     tokenizer = AutoTokenizer.from_pretrained('microsoft/graphcodebert-base')
 
     print("Encoding input data...")
@@ -161,9 +174,11 @@ if  __name__ == '__main__':
     train_input_ids = train_input_ids.to(device)
     val_input_ids = val_input_ids.to(device)
     test_input_ids = test_input_ids.to(device)
+    
     train_attention_mask = train_attention_mask.to(device)
     val_attention_mask = val_attention_mask.to(device)
     test_attention_mask = test_attention_mask.to(device)
+
     train_labels = train_labels.to(device)
     val_labels = val_labels.to(device)
     test_labels = test_labels.to(device)
@@ -185,6 +200,8 @@ if  __name__ == '__main__':
 
     NUM_EPOCHS = 10
     SAVE_PREFIX = 'GraphCodeBERT_finetune_'
+    best_f1 = -1.0
+    best_epoch = -1
 
     print(f"Starting training for {NUM_EPOCHS} epochs with batch_size={batch_size}...")
     for epoch in range(1, NUM_EPOCHS + 1):
@@ -192,9 +209,13 @@ if  __name__ == '__main__':
         acc, precision, recall, f1 = val(model, device, val_loader)
         model_name = SAVE_PREFIX + f'epoch_{epoch}.pth'
         torch.save(model.state_dict(), model_name)
+        if f1 > best_f1:
+            best_f1 = f1
+            best_epoch = epoch
+            torch.save(model.state_dict(), SAVE_PREFIX + 'best.pth')
         print("acc is: {:.4f}\n".format(acc))
 
-    print("Training completed. Testing best model...")
+    print(f"Training completed. Testing best model from epoch {best_epoch} (F1={best_f1:.4f})...")
     model_test = GraphCodeBertClassifier().to(device)
-    model_test.load_state_dict(torch.load(SAVE_PREFIX + "epoch_7.pth"))
+    model_test.load_state_dict(torch.load(SAVE_PREFIX + 'best.pth'))
     test(model_test, device, test_loader)
