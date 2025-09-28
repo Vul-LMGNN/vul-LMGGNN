@@ -12,7 +12,7 @@ from .layers import encode_input
 
 
 class BertGGCN(nn.Module):
-    def __init__(self, gated_graph_conv_args, conv_args, emb_size, device, k=0.6, hugging_path=None, finetune_file=None):
+    def __init__(self, gated_graph_conv_args, conv_args, emb_size, device, k=0.6, hugging_path=None, finetune_file=None, bert_finetuned=False):
         super(BertGGCN, self).__init__()
         
         self.in_proj = nn.Linear(emb_size, gated_graph_conv_args["out_channels"]).to(device)
@@ -20,14 +20,15 @@ class BertGGCN(nn.Module):
         self.ggnn = GatedGraphConv(**gated_graph_conv_args).to(device)
         self.device = device
         
-        # if not os.path.exists(hugging_path):
-        #     self.convert_pt_to_hf(finetune_file, hugging_path)
+        if not os.path.exists(hugging_path):
+            self.convert_pt_to_hf(finetune_file, hugging_path)
             
-        # self.tokenizer = AutoTokenizer.from_pretrained(hugging_path)
-        # self.bert_model = AutoModel.from_pretrained(hugging_path).to(device)
-
-        self.tokenizer = RobertaTokenizer.from_pretrained("microsoft/codebert-base")
-        self.bert_model = RobertaModel.from_pretrained("microsoft/codebert-base").to(device)
+        if bert_finetuned:
+            self.tokenizer = AutoTokenizer.from_pretrained(hugging_path)
+            self.bert_model = AutoModel.from_pretrained(hugging_path).to(device)
+        else:
+            self.tokenizer = RobertaTokenizer.from_pretrained("microsoft/codebert-base")
+            self.bert_model = RobertaModel.from_pretrained("microsoft/codebert-base").to(device)
 
         self.classifier_ggnn = nn.Sequential(
             nn.Linear(gated_graph_conv_args["out_channels"], 128), 

@@ -97,6 +97,7 @@ def validate(model, device, test_loader, epoch):
 if __name__ == '__main__':
     parser: ArgumentParser = ArgumentParser()
     parser.add_argument('-m', '--modeLM', action='store_true', help='Specify the mode for LMTrain')
+    parser.add_argument('-bf', '--bert_finetuned', action='store_true', help='True if the BERT model is finetuned')
     parser.add_argument('-p', '--path', default="data/model/devign1.pt", help='Specify the path for the model')
     parser.add_argument('-t', '--train', action='store_true', help='Specify the mode for Train')
     parser.add_argument('-ef', '--export_features', action='store_true', help='Export graph features (JSONLines) for Reveal')
@@ -127,8 +128,8 @@ if __name__ == '__main__':
     if args.modeLM:
         finetune_file = "data/model/graphcodebert_finetune.pt"
         hugging_path = "data/model/graphcodebert_finetune_hf"
-        model = BertGGCN(gated_graph_conv_args, conv_args, emb_size, device, hugging_path=hugging_path, finetune_file=finetune_file).to(device)
-        model_test = BertGGCN(gated_graph_conv_args, conv_args, emb_size, device, hugging_path=hugging_path, finetune_file=finetune_file).to(device)
+        model = BertGGCN(gated_graph_conv_args, conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned).to(device)
+        model_test = BertGGCN(gated_graph_conv_args, conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned).to(device)
     else:
         model = Devign1(gated_graph_conv_args, device).to(device)
         model_test = Devign1(gated_graph_conv_args, device).to(device)
