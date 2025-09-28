@@ -71,7 +71,7 @@ def validate(model, device, test_loader, epoch):
     for batch_idx, batch in progress_bar:
         batch.to(device)
         with torch.no_grad():
-            y_ = model(batch)
+            y_ = model(batch)                # batch.func is a list of strings, not a tensor
 
         batch.y = batch.y.squeeze().float()
         # BCE on probabilities
@@ -98,13 +98,9 @@ if __name__ == '__main__':
     parser: ArgumentParser = ArgumentParser()
     parser.add_argument('-m', '--modeLM', action='store_true', help='Specify the mode for LMTrain')
     parser.add_argument('-p', '--path', default="data/model/devign1.pt", help='Specify the path for the model')
-    parser.add_argument('-e', '--explain', action='store_true', help='Specify the mode for Explain')
     parser.add_argument('-t', '--train', action='store_true', help='Specify the mode for Train')
-    # Export graph features using trained Devign1 weights (no split file)
-    parser.add_argument('--export_features', action='store_true', help='Export graph features (JSONLines) for Reveal')
-    parser.add_argument('--devign_model_path', type=str, default='data/model/devign1.pt', help='Path to trained Devign1 weights')
-    parser.add_argument('--feature_out', type=str, default='workspace/GGNNinput_graph_ggnn.jsonlines', help='Output JSONLines file path')
-
+    parser.add_argument('-ef', '--export_features', action='store_true', help='Export graph features (JSONLines) for Reveal')
+    parser.add_argument('-fo', '--feature_out', type=str, default='workspace/GGNNinput_graph_ggnn.jsonlines', help='Output JSONLines file path')
     args = parser.parse_args()
 
     context = configs.Process()
@@ -143,7 +139,7 @@ if __name__ == '__main__':
         feature_model = Devign1Feature(gated_graph_conv_args, device).to(device)
 
         # Load trained Devign1 weights into feature extractor (strict=False to ignore classifier)
-        state = torch.load(args.devign_model_path, map_location=device)
+        state = torch.load(args.path, map_location=device)
         missing, unexpected = feature_model.load_state_dict(state, strict=False)
         if len(missing) > 0:
             print(f"[warn] missing keys when loading into feature model: {missing}")
@@ -160,12 +156,16 @@ if __name__ == '__main__':
             progress = tqdm(enumerate(full_loader), total=len(full_loader), desc="Export all (orig order)")
             for _, batch in progress:
                 batch.to(device)
+
                 with torch.no_grad():
                     feats = feature_model(batch)  # [B, D]
+                    
                 feats_cpu = feats.detach().cpu().numpy()
                 targets_cpu = batch.y.squeeze().long().detach().cpu().numpy()
+                func_list = batch.func
+
                 for i in range(feats_cpu.shape[0]):
-                    rec = {"graph_feature": feats_cpu[i].tolist(), "target": int(targets_cpu[i])}
+                    rec = {"graph_feature": feats_cpu[i].tolist(), "target": int(targets_cpu[i]), "func": func_list[i]}
                     fout.write(json.dumps(rec) + "\n")
 
         print(f"Wrote features to {args.feature_out}")
