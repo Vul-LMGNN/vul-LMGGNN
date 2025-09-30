@@ -2,6 +2,7 @@ import torch
 import torch.nn as nn
 from torch_geometric.nn.conv import GatedGraphConv
 from torch_geometric.nn import global_mean_pool
+from torch_geometric.data import Batch, Data
 
 
 class Devign1(nn.Module):
@@ -19,7 +20,7 @@ class Devign1(nn.Module):
             nn.Linear(128, 1) 
         ).to(device)
         
-    def forward(self, data):
+    def forward(self, data, edge_weight=None):
         # Extract input data
         x_in, ast_edges, cfg_edges, cdg_edges, ddg_edges = data.x, data.ast_edge_index, data.cfg_edge_index, data.cdg_edge_index, data.ddg_edge_index
 
@@ -27,7 +28,7 @@ class Devign1(nn.Module):
         edge_index = torch.cat([ast_edges, cfg_edges, cdg_edges, ddg_edges], dim=1)
         
         # Graph convolution
-        x_gnn = self.ggnn(x_in, edge_index)
+        x_gnn = self.ggnn(x_in, edge_index, edge_weight)
 
         # Graph-level pooling
         graph_representation = global_mean_pool(x_gnn, data.batch)
@@ -47,6 +48,20 @@ class Devign1(nn.Module):
         self.load_state_dict(torch.load(path))
 
 
+class Devign1Wrapper(nn.Module):
+    def __init__(self, devign1_model):
+        super(Devign1Wrapper, self).__init__()
+        self.devign1_model = devign1_model
+        
+    def forward(self, x, edge_index, **kwargs):
+        edge_mask = kwargs.pop('edge_mask', None)
+    
+        if 'batch' in kwargs:
+            data = Batch(x=x, **kwargs)
+        else:
+            data = Data(x=x, **kwargs)
+        
+        return self.devign1_model(data, edge_weight=edge_mask)
 class Devign1Feature(nn.Module):
     def __init__(self, gated_graph_conv_args, device):
         super(Devign1Feature, self).__init__()

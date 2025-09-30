@@ -7,7 +7,7 @@ from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_sc
 from tqdm import tqdm
 
 import configs
-from models.StageGGNN import StageGGNN
+from models.Devign1 import Devign1
 from models.LMGNN import BertGGCN
 from models.Devign1 import Devign1Feature, Devign1
 from test import test
@@ -208,7 +208,7 @@ if __name__ == '__main__':
         # plot_validation_loss(losses, 'workspace/validation_loss.png') 
 
         # Load best model and test
-        model_test.load_state_dict(torch.load(PATH))
+        model_test.load_state_dict(torch.load(PATH, map_location=device))
         print("Testing full")
         test(model_test, device, test_loader, 'workspace/')
         print("Testing short")
