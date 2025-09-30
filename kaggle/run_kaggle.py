@@ -5,7 +5,6 @@ import configs
 from models.StageGGNN import StageGGNN
 from models.Devign1 import Devign1
 from models.Devign2 import Devign2
-from models.Devign2Linear import Devign2Linear
 from models.LMGNN import BertGGCN
 from run import train, validate, plot_validation_loss
 from test import test
@@ -18,24 +17,24 @@ def run_kaggle_train(
     data_dir: str = '/kaggle/input/lm-train/LMTrain/data/',
     kaggle_working_dir: str = '/kaggle/working/',
     model_filename: str = 'devign2.pt',
-    autoencoder_filename: str = 'autoencoder.pt',
-    finetune_filename: str = 'graphcodebert_finetune.pt',
+    finetune_file: str = 'graphcodebert_finetune.pt',
     hugging_path_filename: str = 'graphcodebert_finetune_hf',
+    checkpoint_path: str = '',
+    best_path: str = '',
     batch_size: int = 12,
     epochs: int = 30,
     k: float = 0.6,
     mode_lm: bool = True,
-    autoencoder_path: str = "",
     split_dir: str = "",
 ):
     output_model_dir = os.path.join(kaggle_working_dir, 'trained_models')
     figure_save_path = os.path.join(kaggle_working_dir, 'figures')
 
     input_dir = os.path.join(data_dir, 'input')
-    finetune_file = os.path.join(data_dir, 'model', finetune_filename)
     
     hugging_path = os.path.join(output_model_dir, hugging_path_filename)
-    best_path = os.path.join(output_model_dir, model_filename)
+    last_checkpoint_path = os.path.join(output_model_dir, "last_checkpoint" + model_filename)
+    # best_path = os.path.join(output_model_dir, model_filename)
 
     os.makedirs(output_model_dir, exist_ok=True)
     os.makedirs(figure_save_path, exist_ok=True)
@@ -72,10 +71,12 @@ def run_kaggle_train(
         model = BertGGCN(gated_graph_conv_args, conv_args, emb_size, device, k, hugging_path, finetune_file).to(device)
         best_model = BertGGCN(gated_graph_conv_args, conv_args, emb_size, device, k, hugging_path, finetune_file).to(device)
     else:
-        autoencoder_path = "data/model/autoencoder.pt"
-        compressed_dim = bertggnn.model["compressed_dim"]
         model = Devign1(gated_graph_conv_args, device).to(device)
         best_model = Devign1(gated_graph_conv_args, device).to(device)
+
+    if checkpoint_path:
+        print(f"Loading checkpoint from {checkpoint_path}")
+        model.load_state_dict(torch.load(checkpoint_path, map_location=device))
 
     optimizer = torch.optim.AdamW(
         model.parameters(), 
@@ -92,6 +93,7 @@ def run_kaggle_train(
 
     for epoch in range(1, epochs + 1):
         train(model, device, train_loader, optimizer, epoch)
+        torch.save(model.state_dict(), last_checkpoint_path)
         loss, acc, precision, recall, f1 = validate(model, device, val_loader, epoch)
         losses.append(loss)
         if best_f1 < f1:

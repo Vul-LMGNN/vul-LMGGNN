@@ -1,5 +1,6 @@
 from argparse import ArgumentParser
 import os
+import json
 import torch
 import torch.nn.functional as F
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
@@ -8,10 +9,12 @@ from tqdm import tqdm
 import configs
 from models.Devign1 import Devign1
 from models.LMGNN import BertGGCN
+from models.Devign1 import Devign1Feature, Devign1
 from test import test
 from utils.data.helper import check_split_exists, loads
 from utils.data.input import train_val_test_split, load_split_datasets
 from utils.figure.plot import plot_validation_loss
+from utils.functions.input_dataset import InputDataset
 
 PATHS = configs.Paths()
 FILES = configs.Files()
@@ -37,10 +40,10 @@ def train(model, device, train_loader, optimizer, epoch):
     for batch_idx, batch in progress_bar:
         batch.to(device)
 
-        y_pred = model(batch)  # logits
-        model.zero_grad()
+        y_pred = model(batch)
+        optimizer.zero_grad()
         batch.y = batch.y.squeeze().float()
-        loss = F.binary_cross_entropy_with_logits(y_pred.squeeze(-1), batch.y)
+        loss = F.binary_cross_entropy(y_pred.squeeze(-1), batch.y)
         loss.backward()
         optimizer.step()
 
@@ -68,12 +71,12 @@ def validate(model, device, test_loader, epoch):
     for batch_idx, batch in progress_bar:
         batch.to(device)
         with torch.no_grad():
-            y_ = model(batch)  # logits
+            y_ = model(batch)                # batch.func is a list of strings, not a tensor
 
         batch.y = batch.y.squeeze().float()
-        # BCE on logits
-        test_loss += F.binary_cross_entropy_with_logits(y_.squeeze(-1), batch.y).item()
-        probs = torch.sigmoid(y_.squeeze(-1))
+        # BCE on probabilities
+        test_loss += F.binary_cross_entropy(y_.squeeze(-1), batch.y).item()
+        probs = y_.squeeze(-1)
         pred = (probs > 0.5).long()
         y_true.extend(batch.y.cpu().numpy())
         y_pred.extend(pred.cpu().numpy())
@@ -94,10 +97,11 @@ def validate(model, device, test_loader, epoch):
 if __name__ == '__main__':
     parser: ArgumentParser = ArgumentParser()
     parser.add_argument('-m', '--modeLM', action='store_true', help='Specify the mode for LMTrain')
-    parser.add_argument('-p', '--path', default="data/model/model.pth", help='Specify the path for the model')
-    parser.add_argument('-e', '--explain', action='store_true', help='Specify the mode for Explain')
+    parser.add_argument('-bf', '--bert_finetuned', action='store_true', help='True if the BERT model is finetuned')
+    parser.add_argument('-p', '--path', default="data/model/devign1.pt", help='Specify the path for the model')
     parser.add_argument('-t', '--train', action='store_true', help='Specify the mode for Train')
-
+    parser.add_argument('-ef', '--export_features', action='store_true', help='Export graph features (JSONLines) for Reveal')
+    parser.add_argument('-fo', '--feature_out', type=str, default='workspace/GGNNinput_graph_ggnn.jsonlines', help='Output JSONLines file path')
     args = parser.parse_args()
 
     context = configs.Process()
@@ -124,13 +128,49 @@ if __name__ == '__main__':
     if args.modeLM:
         finetune_file = "data/model/graphcodebert_finetune.pt"
         hugging_path = "data/model/graphcodebert_finetune_hf"
-        model = BertGGCN(gated_graph_conv_args, conv_args, emb_size, device, hugging_path=hugging_path, finetune_file=finetune_file).to(device)
-        model_test = BertGGCN(gated_graph_conv_args, conv_args, emb_size, device, hugging_path=hugging_path, finetune_file=finetune_file).to(device)
+        model = BertGGCN(gated_graph_conv_args, conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned).to(device)
+        model_test = BertGGCN(gated_graph_conv_args, conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned).to(device)
     else:
-        autoencoder_path = "data/model/autoencoder.pt"
-        compressed_dim = Bertggnn.model["compressed_dim"]
         model = Devign1(gated_graph_conv_args, device).to(device)
         model_test = Devign1(gated_graph_conv_args, device).to(device)
+
+    # Only export features and exit
+    if args.export_features:
+        os.makedirs(os.path.dirname(args.feature_out), exist_ok=True)
+        feature_model = Devign1Feature(gated_graph_conv_args, device).to(device)
+
+        # Load trained Devign1 weights into feature extractor (strict=False to ignore classifier)
+        state = torch.load(args.path, map_location=device)
+        missing, unexpected = feature_model.load_state_dict(state, strict=False)
+        if len(missing) > 0:
+            print(f"[warn] missing keys when loading into feature model: {missing}")
+        if len(unexpected) > 0:
+            print(f"[warn] unexpected keys in state dict: {unexpected}")
+
+        feature_model.eval()
+
+        # Export in original dataset order to align with split indices
+        full_dataset = InputDataset(input_dataset)
+        full_loader = full_dataset.get_loader(context.batch_size, shuffle=False)
+
+        with open(args.feature_out, 'w') as fout:
+            progress = tqdm(enumerate(full_loader), total=len(full_loader), desc="Export all (orig order)")
+            for _, batch in progress:
+                batch.to(device)
+
+                with torch.no_grad():
+                    feats = feature_model(batch)  # [B, D]
+                    
+                feats_cpu = feats.detach().cpu().numpy()
+                targets_cpu = batch.y.squeeze().long().detach().cpu().numpy()
+                func_list = batch.func
+
+                for i in range(feats_cpu.shape[0]):
+                    rec = {"graph_feature": feats_cpu[i].tolist(), "target": int(targets_cpu[i]), "func": func_list[i]}
+                    fout.write(json.dumps(rec) + "\n")
+
+        print(f"Wrote features to {args.feature_out}")
+        raise SystemExit(0)
 
     if args.train:
         optimizer = torch.optim.AdamW(

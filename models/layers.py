@@ -25,7 +25,7 @@ def init_weights(m):
         torch.nn.init.xavier_uniform_(m.weight)
 
 def encode_input(text, tokenizer):
-    max_length = 512
+    max_length = 128
     input = tokenizer(text, max_length=max_length, truncation=True, padding='max_length', return_tensors='pt')
 #     print(input.keys())
     return input.input_ids, input.attention_mask

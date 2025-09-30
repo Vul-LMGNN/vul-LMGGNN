@@ -11,7 +11,6 @@ from utils.data.input import load_split_datasets, train_val_test_split
 
 PATHS = configs.Paths()
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-
 SEED = 42
 torch.manual_seed(SEED)
 torch.cuda.manual_seed(SEED)
