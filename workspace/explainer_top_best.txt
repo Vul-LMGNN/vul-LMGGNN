@@ -1,0 +1,1166 @@
+TOP 10 BEST (by MIoU)
+
+
+================================================================================IDX: 347
+MSP: 0.9091 | MSR: 0.9091 | MIoU: 0.8333
+--- CODE ---
+0001: [GT, PRED, INTERSECT] static inline void yuv2packedXinC(SwsContext *c, int16_t *lumFilter, int16_t **lumSrc, int lumFilterSize,
+0002: [PRED] 
+0003: [GT, PRED, INTERSECT] 				    int16_t *chrFilter, int16_t **chrSrc, int chrFilterSize,
+0004: [PRED] 
+0005: [GT, PRED, INTERSECT] 				    uint8_t *dest, int dstW, int y)
+0006: 
+0007: [GT] {
+0008: 
+0009: [GT, PRED, INTERSECT] 	int i;
+0010: 
+0011: [GT, PRED, INTERSECT] 	switch(c->dstFormat)
+0012: 
+0013: [GT] 	{
+0014: 
+0015: [GT, PRED, INTERSECT] 	case PIX_FMT_BGR32:
+0016: 
+0017: [GT, PRED, INTERSECT] 	case PIX_FMT_RGB32:
+0018: 
+0019: [GT, PRED, INTERSECT] 		YSCALE_YUV_2_RGBX_C(uint32_t)
+0020: 
+0021: [GT, PRED, INTERSECT] 			((uint32_t*)dest)[i2+0]= r[Y1] + g[Y1] + b[Y1];
+0022: 
+0023: [GT, PRED, INTERSECT] 			((uint32_t*)dest)[i2+1]= r[Y2] + g[Y2] + b[Y2];
+0024: 
+0025: 		}
+0026: 
+0027: [GT, PRED, INTERSECT] 		break;
+0028: 
+0029: [GT, PRED, INTERSECT] 	case PIX_FMT_RGB24:
+0030: 
+0031: [GT, PRED, INTERSECT] 		YSCALE_YUV_2_RGBX_C(uint8_t)
+0032: 
+0033: [GT, PRED, INTERSECT] 			((uint8_t*)dest)[0]= r[Y1];
+0034: 
+0035: [GT, PRED, INTERSECT] 			((uint8_t*)dest)[1]= g[Y1];
+0036: 
+0037: [GT, PRED, INTERSECT] 			((uint8_t*)dest)[2]= b[Y1];
+0038: 
+0039: [GT, PRED, INTERSECT] 			((uint8_t*)dest)[3]= r[Y2];
+0040: 
+0041: [GT, PRED, INTERSECT] 			((uint8_t*)dest)[4]= g[Y2];
+0042: 
+0043: [GT, PRED, INTERSECT] 			((uint8_t*)dest)[5]= b[Y2];
+0044: 
+0045: [GT, PRED, INTERSECT] 			dest+=6;
+0046: 
+0047: 		}
+0048: 
+
+IDX: 1355
+MSP: 0.6667 | MSR: 0.6667 | MIoU: 0.5000
+--- CODE ---
+0001: [GT, PRED, INTERSECT] static void master_abort_mem_write(void *opaque, hwaddr addr, uint64_t val,
+0002: [PRED] 
+0003: [GT, PRED, INTERSECT]                                    unsigned size)
+0004: 
+0005: [GT] {
+0006: 
+0007: }
+0008: 
+
+IDX: 1910
+MSP: 0.6000 | MSR: 0.6000 | MIoU: 0.4286
+--- CODE ---
+0001: [GT, PRED, INTERSECT] static inline void RENAME(yuv422ptoyuy2)(const uint8_t *ysrc, const uint8_t *usrc, const uint8_t *vsrc, uint8_t *dst,
+0002: [PRED] 
+0003: [GT, PRED, INTERSECT] 	long width, long height,
+0004: [PRED] 
+0005: [GT, PRED, INTERSECT] 	long lumStride, long chromStride, long dstStride)
+0006: 
+0007: [GT] {
+0008: 
+0009: [GT] 	RENAME(yuvPlanartoyuy2)(ysrc, usrc, vsrc, dst, width, height, lumStride, chromStride, dstStride, 1);
+0010: 
+0011: }
+0012: 
+
+IDX: 206
+MSP: 0.5000 | MSR: 0.5000 | MIoU: 0.3333
+--- CODE ---
+0001: [PRED] static void gen_neon_trn_u16(TCGv t0, TCGv t1)
+0002: 
+0003: {
+0004: 
+0005:     TCGv rd, tmp;
+0006: 
+0007: 
+0008: 
+0009: [GT, PRED, INTERSECT]     rd = new_tmp();
+0010: 
+0011: [GT]     tmp = new_tmp();
+0012: 
+0013: 
+0014: 
+0015:     tcg_gen_shli_i32(rd, t0, 16);
+0016: 
+0017:     tcg_gen_andi_i32(tmp, t1, 0xffff);
+0018: 
+0019:     tcg_gen_or_i32(rd, rd, tmp);
+0020: 
+0021:     tcg_gen_shri_i32(t1, t1, 16);
+0022: 
+0023:     tcg_gen_andi_i32(tmp, t0, 0xffff0000);
+0024: 
+0025: [PRED]     tcg_gen_or_i32(t1, t1, tmp);
+0026: 
+0027:     tcg_gen_mov_i32(t0, rd);
+0028: 
+0029: 
+0030: 
+0031: [GT]     dead_tmp(tmp);
+0032: 
+0033: [GT, PRED, INTERSECT]     dead_tmp(rd);
+0034: 
+0035: }
+0036: 
+
+IDX: 390
+MSP: 0.5000 | MSR: 0.5000 | MIoU: 0.3333
+--- CODE ---
+0001: [GT, PRED, INTERSECT] static inline void RENAME(bgr24ToY)(uint8_t *dst, const uint8_t *src, int width, uint32_t *unused)
+0002: [PRED] 
+0003: [GT] {
+0004: 
+0005: #if COMPILE_TEMPLATE_MMX
+0006: 
+0007:     RENAME(bgr24ToY_mmx)(dst, src, width, PIX_FMT_BGR24);
+0008: 
+0009: #else
+0010: 
+0011:     int i;
+0012: 
+0013:     for (i=0; i<width; i++) {
+0014: 
+0015:         int b= src[i*3+0];
+0016: 
+0017:         int g= src[i*3+1];
+0018: 
+0019:         int r= src[i*3+2];
+0020: 
+0021: 
+0022: 
+0023:         dst[i]= ((RY*r + GY*g + BY*b + (33<<(RGB2YUV_SHIFT-1)))>>RGB2YUV_SHIFT);
+0024: 
+0025:     }
+0026: 
+0027: #endif /* COMPILE_TEMPLATE_MMX */
+0028: 
+0029: }
+0030: 
+
+IDX: 1523
+MSP: 0.5000 | MSR: 0.5000 | MIoU: 0.3333
+--- CODE ---
+0001: [GT, PRED, INTERSECT] static void RENAME(yuv2rgb565_1)(SwsContext *c, const int16_t *buf0,
+0002: [PRED] 
+0003: [GT, PRED, INTERSECT]                                  const int16_t *ubuf[2], const int16_t *bguf[2],
+0004: [PRED] 
+0005: [GT, PRED, INTERSECT]                                  const int16_t *abuf0, uint8_t *dest,
+0006: [PRED] 
+0007: [GT]                                  int dstW, int uvalpha, int y)
+0008: 
+0009: [GT] {
+0010: 
+0011: [GT]     const int16_t *ubuf0 = ubuf[0], *ubuf1 = ubuf[1];
+0012: 
+0013:     const int16_t *buf1= buf0; //FIXME needed for RGB1/BGR1
+0014: 
+0015: 
+0016: 
+0017:     if (uvalpha < 2048) { // note this is not correct (shifts chrominance by 0.5 pixels) but it is a bit faster
+0018: 
+0019:         __asm__ volatile(
+0020: 
+0021:             "mov %%"REG_b", "ESP_OFFSET"(%5)        \n\t"
+0022: 
+0023:             "mov        %4, %%"REG_b"               \n\t"
+0024: 
+0025:             "push %%"REG_BP"                        \n\t"
+0026: 
+0027:             YSCALEYUV2RGB1(%%REGBP, %5)
+0028: 
+0029:             "pxor    %%mm7, %%mm7                   \n\t"
+0030: 
+0031:             /* mm2=B, %%mm4=G, %%mm5=R, %%mm7=0 */
+0032: 
+0033: #ifdef DITHER1XBPP
+0034: 
+0035:             "paddusb "BLUE_DITHER"(%5), %%mm2      \n\t"
+0036: 
+0037:             "paddusb "GREEN_DITHER"(%5), %%mm4      \n\t"
+0038: 
+0039:             "paddusb "RED_DITHER"(%5), %%mm5      \n\t"
+0040: 
+0041: #endif
+0042: 
+0043:             WRITERGB16(%%REGb, 8280(%5), %%REGBP)
+0044: 
+0045:             "pop %%"REG_BP"                         \n\t"
+0046: 
+0047:             "mov "ESP_OFFSET"(%5), %%"REG_b"        \n\t"
+0048: 
+0049:             :: "c" (buf0), "d" (buf1), "S" (ubuf0), "D" (ubuf1), "m" (dest),
+0050: 
+0051:                "a" (&c->redDither)
+0052: 
+0053:         );
+0054: 
+0055:     } else {
+0056: 
+0057:         __asm__ volatile(
+0058: 
+0059:             "mov %%"REG_b", "ESP_OFFSET"(%5)        \n\t"
+0060: 
+0061:             "mov        %4, %%"REG_b"               \n\t"
+0062: 
+0063:             "push %%"REG_BP"                        \n\t"
+0064: 
+0065:             YSCALEYUV2RGB1b(%%REGBP, %5)
+0066: 
+0067:             "pxor    %%mm7, %%mm7                   \n\t"
+0068: 
+0069:             /* mm2=B, %%mm4=G, %%mm5=R, %%mm7=0 */
+0070: 
+0071: #ifdef DITHER1XBPP
+0072: 
+0073:             "paddusb "BLUE_DITHER"(%5), %%mm2      \n\t"
+0074: 
+0075:             "paddusb "GREEN_DITHER"(%5), %%mm4      \n\t"
+0076: 
+0077:             "paddusb "RED_DITHER"(%5), %%mm5      \n\t"
+0078: 
+0079: #endif
+0080: 
+0081:             WRITERGB16(%%REGb, 8280(%5), %%REGBP)
+0082: 
+0083:             "pop %%"REG_BP"                         \n\t"
+0084: 
+0085:             "mov "ESP_OFFSET"(%5), %%"REG_b"        \n\t"
+0086: 
+0087:             :: "c" (buf0), "d" (buf1), "S" (ubuf0), "D" (ubuf1), "m" (dest),
+0088: 
+0089:                "a" (&c->redDither)
+0090: 
+0091:         );
+0092: 
+0093:     }
+0094: 
+0095: }
+0096: 
+
+IDX: 372
+MSP: 0.4659 | MSR: 0.4659 | MIoU: 0.3037
+--- CODE ---
+0001: [GT, PRED, INTERSECT] static inline void RENAME(vu9_to_vu12)(const uint8_t *src1, const uint8_t *src2,
+0002: [PRED] 
+0003: [GT, PRED, INTERSECT] 			uint8_t *dst1, uint8_t *dst2,
+0004: [PRED] 
+0005: [GT, PRED, INTERSECT] 			long width, long height,
+0006: [PRED] 
+0007: [GT, PRED, INTERSECT] 			long srcStride1, long srcStride2,
+0008: [PRED] 
+0009: [GT, PRED, INTERSECT] 			long dstStride1, long dstStride2)
+0010: [PRED] 
+0011: [GT, PRED, INTERSECT] {
+0012: [PRED] 
+0013: [PRED]     long y,x,w,h;
+0014: [PRED] 
+0015: [PRED]     w=width/2; h=height/2;
+0016: [PRED] 
+0017: [GT, PRED, INTERSECT] #ifdef HAVE_MMX
+0018: [PRED] 
+0019: [GT, PRED, INTERSECT]     asm volatile(
+0020: [PRED] 
+0021: [GT, PRED, INTERSECT] 	PREFETCH" %0\n\t"
+0022: [PRED] 
+0023: [GT, PRED, INTERSECT] 	PREFETCH" %1\n\t"
+0024: [PRED] 
+0025: [GT, PRED, INTERSECT] 	::"m"(*(src1+srcStride1)),"m"(*(src2+srcStride2)):"memory");
+0026: [PRED] 
+0027: [GT, PRED, INTERSECT] #endif
+0028: [PRED] 
+0029: [GT, PRED, INTERSECT]     for(y=0;y<h;y++){
+0030: [PRED] 
+0031: [GT, PRED, INTERSECT] 	const uint8_t* s1=src1+srcStride1*(y>>1);
+0032: [PRED] 
+0033: [GT, PRED, INTERSECT] 	uint8_t* d=dst1+dstStride1*y;
+0034: [PRED] 
+0035: [GT, PRED, INTERSECT] 	x=0;
+0036: [PRED] 
+0037: [GT, PRED, INTERSECT] #ifdef HAVE_MMX
+0038: [PRED] 
+0039: [GT, PRED, INTERSECT] 	for(;x<w-31;x+=32)
+0040: [PRED] 
+0041: [PRED] 	{
+0042: [PRED] 
+0043: [GT, PRED, INTERSECT] 	    asm volatile(
+0044: [PRED] 
+0045: [GT, PRED, INTERSECT] 		PREFETCH" 32%1\n\t"
+0046: [PRED] 
+0047: [GT, PRED, INTERSECT] 	        "movq	%1, %%mm0\n\t"
+0048: [PRED] 
+0049: [GT, PRED, INTERSECT] 	        "movq	8%1, %%mm2\n\t"
+0050: [PRED] 
+0051: [GT, PRED, INTERSECT] 	        "movq	16%1, %%mm4\n\t"
+0052: [PRED] 
+0053: [GT, PRED, INTERSECT] 	        "movq	24%1, %%mm6\n\t"
+0054: [PRED] 
+0055: [GT, PRED, INTERSECT] 	        "movq	%%mm0, %%mm1\n\t"
+0056: [PRED] 
+0057: [GT, PRED, INTERSECT] 	        "movq	%%mm2, %%mm3\n\t"
+0058: [PRED] 
+0059: [GT, PRED, INTERSECT] 	        "movq	%%mm4, %%mm5\n\t"
+0060: [PRED] 
+0061: [GT, PRED, INTERSECT] 	        "movq	%%mm6, %%mm7\n\t"
+0062: [PRED] 
+0063: [GT, PRED, INTERSECT] 		"punpcklbw %%mm0, %%mm0\n\t"
+0064: [PRED] 
+0065: [GT, PRED, INTERSECT] 		"punpckhbw %%mm1, %%mm1\n\t"
+0066: [PRED] 
+0067: [GT, PRED, INTERSECT] 		"punpcklbw %%mm2, %%mm2\n\t"
+0068: [PRED] 
+0069: [GT, PRED, INTERSECT] 		"punpckhbw %%mm3, %%mm3\n\t"
+0070: [PRED] 
+0071: [GT, PRED, INTERSECT] 		"punpcklbw %%mm4, %%mm4\n\t"
+0072: [PRED] 
+0073: [GT, PRED, INTERSECT] 		"punpckhbw %%mm5, %%mm5\n\t"
+0074: [PRED] 
+0075: [GT, PRED, INTERSECT] 		"punpcklbw %%mm6, %%mm6\n\t"
+0076: [PRED] 
+0077: [GT, PRED, INTERSECT] 		"punpckhbw %%mm7, %%mm7\n\t"
+0078: [PRED] 
+0079: [GT, PRED, INTERSECT] 		MOVNTQ"	%%mm0, %0\n\t"
+0080: [PRED] 
+0081: [GT, PRED, INTERSECT] 		MOVNTQ"	%%mm1, 8%0\n\t"
+0082: [PRED] 
+0083: [GT, PRED, INTERSECT] 		MOVNTQ"	%%mm2, 16%0\n\t"
+0084: [PRED] 
+0085: [GT, PRED, INTERSECT] 		MOVNTQ"	%%mm3, 24%0\n\t"
+0086: [PRED] 
+0087: [GT, PRED, INTERSECT] 		MOVNTQ"	%%mm4, 32%0\n\t"
+0088: [PRED] 
+0089: [GT] 		MOVNTQ"	%%mm5, 40%0\n\t"
+0090: 
+0091: [GT] 		MOVNTQ"	%%mm6, 48%0\n\t"
+0092: 
+0093: [GT] 		MOVNTQ"	%%mm7, 56%0"
+0094: 
+0095: [GT] 		:"=m"(d[2*x])
+0096: 
+0097: [GT] 		:"m"(s1[x])
+0098: 
+0099: [GT] 		:"memory");
+0100: 
+0101: 	}
+0102: 
+0103: [GT] #endif
+0104: 
+0105: [GT] 	for(;x<w;x++) d[2*x]=d[2*x+1]=s1[x];
+0106: 
+0107:     }
+0108: 
+0109:     for(y=0;y<h;y++){
+0110: 
+0111: [GT] 	const uint8_t* s2=src2+srcStride2*(y>>1);
+0112: 
+0113: [GT] 	uint8_t* d=dst2+dstStride2*y;
+0114: 
+0115: 	x=0;
+0116: 
+0117: #ifdef HAVE_MMX
+0118: 
+0119: 	for(;x<w-31;x+=32)
+0120: 
+0121: 	{
+0122: 
+0123: [GT] 	    asm volatile(
+0124: 
+0125: [GT] 		PREFETCH" 32%1\n\t"
+0126: 
+0127: [GT] 	        "movq	%1, %%mm0\n\t"
+0128: 
+0129: [GT] 	        "movq	8%1, %%mm2\n\t"
+0130: 
+0131: [GT] 	        "movq	16%1, %%mm4\n\t"
+0132: 
+0133: [GT] 	        "movq	24%1, %%mm6\n\t"
+0134: 
+0135: [GT] 	        "movq	%%mm0, %%mm1\n\t"
+0136: 
+0137: [GT] 	        "movq	%%mm2, %%mm3\n\t"
+0138: 
+0139: [GT] 	        "movq	%%mm4, %%mm5\n\t"
+0140: 
+0141: [GT] 	        "movq	%%mm6, %%mm7\n\t"
+0142: 
+0143: [GT] 		"punpcklbw %%mm0, %%mm0\n\t"
+0144: 
+0145: [GT] 		"punpckhbw %%mm1, %%mm1\n\t"
+0146: 
+0147: [GT] 		"punpcklbw %%mm2, %%mm2\n\t"
+0148: 
+0149: [GT] 		"punpckhbw %%mm3, %%mm3\n\t"
+0150: 
+0151: [GT] 		"punpcklbw %%mm4, %%mm4\n\t"
+0152: 
+0153: [GT] 		"punpckhbw %%mm5, %%mm5\n\t"
+0154: 
+0155: [GT] 		"punpcklbw %%mm6, %%mm6\n\t"
+0156: 
+0157: [GT] 		"punpckhbw %%mm7, %%mm7\n\t"
+0158: 
+0159: [GT] 		MOVNTQ"	%%mm0, %0\n\t"
+0160: 
+0161: [GT] 		MOVNTQ"	%%mm1, 8%0\n\t"
+0162: 
+0163: [GT] 		MOVNTQ"	%%mm2, 16%0\n\t"
+0164: 
+0165: [GT] 		MOVNTQ"	%%mm3, 24%0\n\t"
+0166: 
+0167: [GT] 		MOVNTQ"	%%mm4, 32%0\n\t"
+0168: 
+0169: [GT] 		MOVNTQ"	%%mm5, 40%0\n\t"
+0170: 
+0171: [GT] 		MOVNTQ"	%%mm6, 48%0\n\t"
+0172: 
+0173: [GT] 		MOVNTQ"	%%mm7, 56%0"
+0174: 
+0175: [GT] 		:"=m"(d[2*x])
+0176: 
+0177: [GT] 		:"m"(s2[x])
+0178: 
+0179: [GT] 		:"memory");
+0180: 
+0181: 	}
+0182: 
+0183: [GT] #endif
+0184: 
+0185: [GT] 	for(;x<w;x++) d[2*x]=d[2*x+1]=s2[x];
+0186: 
+0187:     }
+0188: 
+0189: [GT] #ifdef HAVE_MMX
+0190: 
+0191: [GT] 	asm(
+0192: 
+0193: [GT] 		EMMS" \n\t"
+0194: 
+0195: [GT] 		SFENCE" \n\t"
+0196: 
+0197: [GT] 		::: "memory"
+0198: 
+0199: [GT] 		);
+0200: 
+0201: #endif
+0202: 
+0203: }
+0204: 
+
+IDX: 654
+MSP: 0.4444 | MSR: 0.4444 | MIoU: 0.2857
+--- CODE ---
+0001: [GT, PRED, INTERSECT] static inline void RENAME(yuy2toyv12)(const uint8_t *src, uint8_t *ydst, uint8_t *udst, uint8_t *vdst,
+0002: [PRED] 
+0003: [GT, PRED, INTERSECT] 	unsigned int width, unsigned int height,
+0004: [PRED] 
+0005: [GT, PRED, INTERSECT] 	int lumStride, int chromStride, int srcStride)
+0006: [PRED] 
+0007: [GT, PRED, INTERSECT] {
+0008: [PRED] 
+0009: [GT, PRED, INTERSECT] 	unsigned y;
+0010: [PRED] 
+0011: [GT, PRED, INTERSECT] 	const unsigned chromWidth= width>>1;
+0012: [PRED] 
+0013: [PRED] 	for(y=0; y<height; y+=2)
+0014: [PRED] 
+0015: [PRED] 	{
+0016: [PRED] 
+0017: [GT, PRED, INTERSECT] #ifdef HAVE_MMX
+0018: [PRED] 
+0019: [GT, PRED, INTERSECT] 		asm volatile(
+0020: [PRED] 
+0021: [GT, PRED, INTERSECT] 			"xor %%"REG_a", %%"REG_a"	\n\t"
+0022: [PRED] 
+0023: [GT, PRED, INTERSECT] 			"pcmpeqw %%mm7, %%mm7		\n\t"
+0024: [PRED] 
+0025: [GT, PRED, INTERSECT] 			"psrlw $8, %%mm7		\n\t" // FF,00,FF,00...
+0026: [PRED] 
+0027: [GT, PRED, INTERSECT] 			".balign 16			\n\t"
+0028: [PRED] 
+0029: [GT, PRED, INTERSECT] 			"1:				\n\t"
+0030: [PRED] 
+0031: [GT, PRED, INTERSECT] 			PREFETCH" 64(%0, %%"REG_a", 4)	\n\t"
+0032: [PRED] 
+0033: [GT, PRED, INTERSECT] 			"movq (%0, %%"REG_a", 4), %%mm0	\n\t" // YUYV YUYV(0)
+0034: [PRED] 
+0035: [GT, PRED, INTERSECT] 			"movq 8(%0, %%"REG_a", 4), %%mm1\n\t" // YUYV YUYV(4)
+0036: [PRED] 
+0037: [GT, PRED, INTERSECT] 			"movq %%mm0, %%mm2		\n\t" // YUYV YUYV(0)
+0038: [PRED] 
+0039: [GT, PRED, INTERSECT] 			"movq %%mm1, %%mm3		\n\t" // YUYV YUYV(4)
+0040: [PRED] 
+0041: [GT, PRED, INTERSECT] 			"psrlw $8, %%mm0		\n\t" // U0V0 U0V0(0)
+0042: [PRED] 
+0043: [GT, PRED, INTERSECT] 			"psrlw $8, %%mm1		\n\t" // U0V0 U0V0(4)
+0044: [PRED] 
+0045: [GT, PRED, INTERSECT] 			"pand %%mm7, %%mm2		\n\t" // Y0Y0 Y0Y0(0)
+0046: [PRED] 
+0047: [GT, PRED, INTERSECT] 			"pand %%mm7, %%mm3		\n\t" // Y0Y0 Y0Y0(4)
+0048: [PRED] 
+0049: [GT, PRED, INTERSECT] 			"packuswb %%mm1, %%mm0		\n\t" // UVUV UVUV(0)
+0050: [PRED] 
+0051: [GT, PRED, INTERSECT] 			"packuswb %%mm3, %%mm2		\n\t" // YYYY YYYY(0)
+0052: [PRED] 
+0053: [PRED] 
+0054: [PRED] 
+0055: [GT] 			MOVNTQ" %%mm2, (%1, %%"REG_a", 2)\n\t"
+0056: 
+0057: 
+0058: 
+0059: [GT] 			"movq 16(%0, %%"REG_a", 4), %%mm1\n\t" // YUYV YUYV(8)
+0060: 
+0061: [GT] 			"movq 24(%0, %%"REG_a", 4), %%mm2\n\t" // YUYV YUYV(12)
+0062: 
+0063: [GT] 			"movq %%mm1, %%mm3		\n\t" // YUYV YUYV(8)
+0064: 
+0065: [GT] 			"movq %%mm2, %%mm4		\n\t" // YUYV YUYV(12)
+0066: 
+0067: [GT] 			"psrlw $8, %%mm1		\n\t" // U0V0 U0V0(8)
+0068: 
+0069: [GT] 			"psrlw $8, %%mm2		\n\t" // U0V0 U0V0(12)
+0070: 
+0071: [GT] 			"pand %%mm7, %%mm3		\n\t" // Y0Y0 Y0Y0(8)
+0072: 
+0073: [GT] 			"pand %%mm7, %%mm4		\n\t" // Y0Y0 Y0Y0(12)
+0074: 
+0075: [GT] 			"packuswb %%mm2, %%mm1		\n\t" // UVUV UVUV(8)
+0076: 
+0077: [GT] 			"packuswb %%mm4, %%mm3		\n\t" // YYYY YYYY(8)
+0078: 
+0079: 
+0080: 
+0081: [GT] 			MOVNTQ" %%mm3, 8(%1, %%"REG_a", 2)\n\t"
+0082: 
+0083: 
+0084: 
+0085: [GT] 			"movq %%mm0, %%mm2		\n\t" // UVUV UVUV(0)
+0086: 
+0087: [GT] 			"movq %%mm1, %%mm3		\n\t" // UVUV UVUV(8)
+0088: 
+0089: [GT] 			"psrlw $8, %%mm0		\n\t" // V0V0 V0V0(0)
+0090: 
+0091: [GT] 			"psrlw $8, %%mm1		\n\t" // V0V0 V0V0(8)
+0092: 
+0093: [GT] 			"pand %%mm7, %%mm2		\n\t" // U0U0 U0U0(0)
+0094: 
+0095: [GT] 			"pand %%mm7, %%mm3		\n\t" // U0U0 U0U0(8)
+0096: 
+0097: [GT] 			"packuswb %%mm1, %%mm0		\n\t" // VVVV VVVV(0)
+0098: 
+0099: [GT] 			"packuswb %%mm3, %%mm2		\n\t" // UUUU UUUU(0)
+0100: 
+0101: 
+0102: 
+0103: [GT] 			MOVNTQ" %%mm0, (%3, %%"REG_a")	\n\t"
+0104: 
+0105: [GT] 			MOVNTQ" %%mm2, (%2, %%"REG_a")	\n\t"
+0106: 
+0107: 
+0108: 
+0109: [GT] 			"add $8, %%"REG_a"		\n\t"
+0110: 
+0111: [GT] 			"cmp %4, %%"REG_a"		\n\t"
+0112: 
+0113: [GT] 			" jb 1b				\n\t"
+0114: 
+0115: [GT] 			::"r"(src), "r"(ydst), "r"(udst), "r"(vdst), "g" ((long)chromWidth)
+0116: 
+0117: [GT] 			: "memory", "%"REG_a
+0118: 
+0119: [GT] 		);
+0120: 
+0121: 
+0122: 
+0123: 		ydst += lumStride;
+0124: 
+0125: 		src  += srcStride;
+0126: 
+0127: 
+0128: 
+0129: 		asm volatile(
+0130: 
+0131: 			"xor %%"REG_a", %%"REG_a"	\n\t"
+0132: 
+0133: 			".balign 16			\n\t"
+0134: 
+0135: 			"1:				\n\t"
+0136: 
+0137: 			PREFETCH" 64(%0, %%"REG_a", 4)	\n\t"
+0138: 
+0139: 			"movq (%0, %%"REG_a", 4), %%mm0	\n\t" // YUYV YUYV(0)
+0140: 
+0141: 			"movq 8(%0, %%"REG_a", 4), %%mm1\n\t" // YUYV YUYV(4)
+0142: 
+0143: 			"movq 16(%0, %%"REG_a", 4), %%mm2\n\t" // YUYV YUYV(8)
+0144: 
+0145: 			"movq 24(%0, %%"REG_a", 4), %%mm3\n\t" // YUYV YUYV(12)
+0146: 
+0147: 			"pand %%mm7, %%mm0		\n\t" // Y0Y0 Y0Y0(0)
+0148: 
+0149: 			"pand %%mm7, %%mm1		\n\t" // Y0Y0 Y0Y0(4)
+0150: 
+0151: 			"pand %%mm7, %%mm2		\n\t" // Y0Y0 Y0Y0(8)
+0152: 
+0153: 			"pand %%mm7, %%mm3		\n\t" // Y0Y0 Y0Y0(12)
+0154: 
+0155: 			"packuswb %%mm1, %%mm0		\n\t" // YYYY YYYY(0)
+0156: 
+0157: 			"packuswb %%mm3, %%mm2		\n\t" // YYYY YYYY(8)
+0158: 
+0159: 
+0160: 
+0161: 			MOVNTQ" %%mm0, (%1, %%"REG_a", 2)\n\t"
+0162: 
+0163: 			MOVNTQ" %%mm2, 8(%1, %%"REG_a", 2)\n\t"
+0164: 
+0165: 
+0166: 
+0167: 			"add $8, %%"REG_a"		\n\t"
+0168: 
+0169: 			"cmp %4, %%"REG_a"		\n\t"
+0170: 
+0171: 			" jb 1b				\n\t"
+0172: 
+0173: 
+0174: 
+0175: 			::"r"(src), "r"(ydst), "r"(udst), "r"(vdst), "g" ((long)chromWidth)
+0176: 
+0177: 			: "memory", "%"REG_a
+0178: 
+0179: 		);
+0180: 
+0181: [GT] #else
+0182: 
+0183: [GT] 		unsigned i;
+0184: 
+0185: 		for(i=0; i<chromWidth; i++)
+0186: 
+0187: 		{
+0188: 
+0189: 			ydst[2*i+0] 	= src[4*i+0];
+0190: 
+0191: 			udst[i] 	= src[4*i+1];
+0192: 
+0193: 			ydst[2*i+1] 	= src[4*i+2];
+0194: 
+0195: 			vdst[i] 	= src[4*i+3];
+0196: 
+0197: 		}
+0198: 
+0199: 		ydst += lumStride;
+0200: 
+0201: 		src  += srcStride;
+0202: 
+0203: 
+0204: 
+0205: 		for(i=0; i<chromWidth; i++)
+0206: 
+0207: 		{
+0208: 
+0209: 			ydst[2*i+0] 	= src[4*i+0];
+0210: 
+0211: 			ydst[2*i+1] 	= src[4*i+2];
+0212: 
+0213: 		}
+0214: 
+0215: #endif
+0216: 
+0217: 		udst += chromStride;
+0218: 
+0219: 		vdst += chromStride;
+0220: 
+0221: 		ydst += lumStride;
+0222: 
+0223: 		src  += srcStride;
+0224: 
+0225: 	}
+0226: 
+0227: #ifdef HAVE_MMX
+0228: 
+0229: asm volatile(   EMMS" \n\t"
+0230: 
+0231:         	SFENCE" \n\t"
+0232: 
+0233:         	:::"memory");
+0234: 
+0235: #endif
+0236: 
+0237: }
+0238: 
+
+IDX: 1942
+MSP: 0.4157 | MSR: 0.4157 | MIoU: 0.2624
+--- CODE ---
+0001: [GT, PRED, INTERSECT] static inline void RENAME(hyscale)(uint16_t *dst, int dstWidth, uint8_t *src, int srcW, int xInc)
+0002: [PRED] 
+0003: [GT, PRED, INTERSECT] {
+0004: [PRED] 
+0005: [GT, PRED, INTERSECT] #ifdef HAVE_MMX
+0006: [PRED] 
+0007: [PRED] 	// use the new MMX scaler if th mmx2 cant be used (its faster than the x86asm one)
+0008: [PRED] 
+0009: [GT, PRED, INTERSECT]     if(sws_flags != SWS_FAST_BILINEAR || (!canMMX2BeUsed))
+0010: [PRED] 
+0011: [GT, PRED, INTERSECT] #else
+0012: [PRED] 
+0013: [GT, PRED, INTERSECT]     if(sws_flags != SWS_FAST_BILINEAR)
+0014: [PRED] 
+0015: [GT, PRED, INTERSECT] #endif
+0016: [PRED] 
+0017: [GT, PRED, INTERSECT]     {
+0018: [PRED] 
+0019: [PRED]     	RENAME(hScale)(dst, dstWidth, src, srcW, xInc, hLumFilter, hLumFilterPos, hLumFilterSize);
+0020: [PRED] 
+0021: [PRED]     }
+0022: [PRED] 
+0023: [PRED]     else // Fast Bilinear upscale / crap downscale
+0024: [PRED] 
+0025: [PRED]     {
+0026: [PRED] 
+0027: [GT, PRED, INTERSECT] #ifdef ARCH_X86
+0028: [PRED] 
+0029: [GT, PRED, INTERSECT] #ifdef HAVE_MMX2
+0030: [PRED] 
+0031: [GT, PRED, INTERSECT] 	int i;
+0032: [PRED] 
+0033: [PRED] 	if(canMMX2BeUsed)
+0034: [PRED] 
+0035: [PRED] 	{
+0036: [PRED] 
+0037: [GT, PRED, INTERSECT] 		asm volatile(
+0038: [PRED] 
+0039: [GT, PRED, INTERSECT] 			"pxor %%mm7, %%mm7		\n\t"
+0040: [PRED] 
+0041: [GT, PRED, INTERSECT] 			"pxor %%mm2, %%mm2		\n\t" // 2*xalpha
+0042: [PRED] 
+0043: [GT, PRED, INTERSECT] 			"movd %5, %%mm6			\n\t" // xInc&0xFFFF
+0044: [PRED] 
+0045: [GT, PRED, INTERSECT] 			"punpcklwd %%mm6, %%mm6		\n\t"
+0046: [PRED] 
+0047: [GT, PRED, INTERSECT] 			"punpcklwd %%mm6, %%mm6		\n\t"
+0048: [PRED] 
+0049: [GT, PRED, INTERSECT] 			"movq %%mm6, %%mm2		\n\t"
+0050: [PRED] 
+0051: [GT, PRED, INTERSECT] 			"psllq $16, %%mm2		\n\t"
+0052: [PRED] 
+0053: [GT, PRED, INTERSECT] 			"paddw %%mm6, %%mm2		\n\t"
+0054: [PRED] 
+0055: [GT, PRED, INTERSECT] 			"psllq $16, %%mm2		\n\t"
+0056: [PRED] 
+0057: [GT, PRED, INTERSECT] 			"paddw %%mm6, %%mm2		\n\t"
+0058: [PRED] 
+0059: [GT, PRED, INTERSECT] 			"psllq $16, %%mm2		\n\t" //0,t,2t,3t		t=xInc&0xFF
+0060: [PRED] 
+0061: [GT, PRED, INTERSECT] 			"movq %%mm2, "MANGLE(temp0)"	\n\t"
+0062: [PRED] 
+0063: [GT, PRED, INTERSECT] 			"movd %4, %%mm6			\n\t" //(xInc*4)&0xFFFF
+0064: [PRED] 
+0065: [GT, PRED, INTERSECT] 			"punpcklwd %%mm6, %%mm6		\n\t"
+0066: [PRED] 
+0067: [GT, PRED, INTERSECT] 			"punpcklwd %%mm6, %%mm6		\n\t"
+0068: [PRED] 
+0069: [GT, PRED, INTERSECT] 			"xorl %%eax, %%eax		\n\t" // i
+0070: [PRED] 
+0071: [GT, PRED, INTERSECT] 			"movl %0, %%esi			\n\t" // src
+0072: [PRED] 
+0073: [GT, PRED, INTERSECT] 			"movl %1, %%edi			\n\t" // buf1
+0074: [PRED] 
+0075: [GT, PRED, INTERSECT] 			"movl %3, %%edx			\n\t" // (xInc*4)>>16
+0076: [PRED] 
+0077: [GT, PRED, INTERSECT] 			"xorl %%ecx, %%ecx		\n\t"
+0078: [PRED] 
+0079: [GT, PRED, INTERSECT] 			"xorl %%ebx, %%ebx		\n\t"
+0080: [PRED] 
+0081: [GT, PRED, INTERSECT] 			"movw %4, %%bx			\n\t" // (xInc*4)&0xFFFF
+0082: [PRED] 
+0083: [PRED] 
+0084: [PRED] 
+0085: [GT, PRED, INTERSECT] #define FUNNY_Y_CODE \
+0086: [PRED] 
+0087: [GT, PRED, INTERSECT] 			PREFETCH" 1024(%%esi)		\n\t"\
+0088: [PRED] 
+0089: [GT, PRED, INTERSECT] 			PREFETCH" 1056(%%esi)		\n\t"\
+0090: 
+0091: [GT] 			PREFETCH" 1088(%%esi)		\n\t"\
+0092: 
+0093: [GT] 			"call "MANGLE(funnyYCode)"	\n\t"\
+0094: 
+0095: [GT] 			"movq "MANGLE(temp0)", %%mm2	\n\t"\
+0096: 
+0097: [GT] 			"xorl %%ecx, %%ecx		\n\t"
+0098: 
+0099: 
+0100: 
+0101: [GT] FUNNY_Y_CODE
+0102: 
+0103: [GT] FUNNY_Y_CODE
+0104: 
+0105: [GT] FUNNY_Y_CODE
+0106: 
+0107: [GT] FUNNY_Y_CODE
+0108: 
+0109: [GT] FUNNY_Y_CODE
+0110: 
+0111: [GT] FUNNY_Y_CODE
+0112: 
+0113: [GT] FUNNY_Y_CODE
+0114: 
+0115: [GT] FUNNY_Y_CODE
+0116: 
+0117: 
+0118: 
+0119: [GT] 			:: "m" (src), "m" (dst), "m" (dstWidth), "m" ((xInc*4)>>16),
+0120: 
+0121: [GT] 			"m" ((xInc*4)&0xFFFF), "m" (xInc&0xFFFF)
+0122: 
+0123: [GT] 			: "%eax", "%ebx", "%ecx", "%edx", "%esi", "%edi"
+0124: 
+0125: [GT] 		);
+0126: 
+0127: 		for(i=dstWidth-1; (i*xInc)>>16 >=srcW-1; i--) dst[i] = src[srcW-1]*128;
+0128: 
+0129: 	}
+0130: 
+0131: 	else
+0132: 
+0133: 	{
+0134: 
+0135: [GT] #endif
+0136: 
+0137: 	//NO MMX just normal asm ...
+0138: 
+0139: [GT] 	asm volatile(
+0140: 
+0141: [GT] 		"xorl %%eax, %%eax		\n\t" // i
+0142: 
+0143: [GT] 		"xorl %%ebx, %%ebx		\n\t" // xx
+0144: 
+0145: [GT] 		"xorl %%ecx, %%ecx		\n\t" // 2*xalpha
+0146: 
+0147: [GT] 		".balign 16			\n\t"
+0148: 
+0149: [GT] 		"1:				\n\t"
+0150: 
+0151: [GT] 		"movzbl  (%0, %%ebx), %%edi	\n\t" //src[xx]
+0152: 
+0153: [GT] 		"movzbl 1(%0, %%ebx), %%esi	\n\t" //src[xx+1]
+0154: 
+0155: [GT] 		"subl %%edi, %%esi		\n\t" //src[xx+1] - src[xx]
+0156: 
+0157: [GT] 		"imull %%ecx, %%esi		\n\t" //(src[xx+1] - src[xx])*2*xalpha
+0158: 
+0159: [GT] 		"shll $16, %%edi		\n\t"
+0160: 
+0161: [GT] 		"addl %%edi, %%esi		\n\t" //src[xx+1]*2*xalpha + src[xx]*(1-2*xalpha)
+0162: 
+0163: [GT] 		"movl %1, %%edi			\n\t"
+0164: 
+0165: [GT] 		"shrl $9, %%esi			\n\t"
+0166: 
+0167: [GT] 		"movw %%si, (%%edi, %%eax, 2)	\n\t"
+0168: 
+0169: [GT] 		"addw %4, %%cx			\n\t" //2*xalpha += xInc&0xFF
+0170: 
+0171: [GT] 		"adcl %3, %%ebx			\n\t" //xx+= xInc>>8 + carry
+0172: 
+0173: 
+0174: 
+0175: [GT] 		"movzbl (%0, %%ebx), %%edi	\n\t" //src[xx]
+0176: 
+0177: [GT] 		"movzbl 1(%0, %%ebx), %%esi	\n\t" //src[xx+1]
+0178: 
+0179: [GT] 		"subl %%edi, %%esi		\n\t" //src[xx+1] - src[xx]
+0180: 
+0181: [GT] 		"imull %%ecx, %%esi		\n\t" //(src[xx+1] - src[xx])*2*xalpha
+0182: 
+0183: [GT] 		"shll $16, %%edi		\n\t"
+0184: 
+0185: [GT] 		"addl %%edi, %%esi		\n\t" //src[xx+1]*2*xalpha + src[xx]*(1-2*xalpha)
+0186: 
+0187: [GT] 		"movl %1, %%edi			\n\t"
+0188: 
+0189: [GT] 		"shrl $9, %%esi			\n\t"
+0190: 
+0191: [GT] 		"movw %%si, 2(%%edi, %%eax, 2)	\n\t"
+0192: 
+0193: [GT] 		"addw %4, %%cx			\n\t" //2*xalpha += xInc&0xFF
+0194: 
+0195: [GT] 		"adcl %3, %%ebx			\n\t" //xx+= xInc>>8 + carry
+0196: 
+0197: 
+0198: 
+0199: 
+0200: 
+0201: [GT] 		"addl $2, %%eax			\n\t"
+0202: 
+0203: [GT] 		"cmpl %2, %%eax			\n\t"
+0204: 
+0205: [GT] 		" jb 1b				\n\t"
+0206: 
+0207: 
+0208: 
+0209: 
+0210: 
+0211: [GT] 		:: "r" (src), "m" (dst), "m" (dstWidth), "m" (xInc>>16), "m" (xInc&0xFFFF)
+0212: 
+0213: [GT] 		: "%eax", "%ebx", "%ecx", "%edi", "%esi"
+0214: 
+0215: [GT] 		);
+0216: 
+0217: #ifdef HAVE_MMX2
+0218: 
+0219: 	} //if MMX2 cant be used
+0220: 
+0221: #endif
+0222: 
+0223: #else
+0224: 
+0225: 	int i;
+0226: 
+0227: 	unsigned int xpos=0;
+0228: 
+0229: 	for(i=0;i<dstWidth;i++)
+0230: 
+0231: 	{
+0232: 
+0233: 		register unsigned int xx=xpos>>16;
+0234: 
+0235: 		register unsigned int xalpha=(xpos&0xFFFF)>>9;
+0236: 
+0237: 		dst[i]= (src[xx]<<7) + (src[xx+1] - src[xx])*xalpha;
+0238: 
+0239: [GT] 		xpos+=xInc;
+0240: 
+0241: 	}
+0242: 
+0243: #endif
+0244: 
+0245:     }
+0246: 
+0247: }
+0248: 
+
+IDX: 1024
+MSP: 0.3836 | MSR: 0.3836 | MIoU: 0.2373
+--- CODE ---
+0001: [PRED] static inline void RENAME(planar2x)(const uint8_t *src, uint8_t *dst, long srcWidth, long srcHeight, long srcStride, long dstStride)
+0002: [PRED] 
+0003: [PRED] {
+0004: [PRED] 
+0005: [GT, PRED, INTERSECT] 	long x,y;
+0006: [PRED] 
+0007: [PRED] 
+0008: [PRED] 
+0009: [GT, PRED, INTERSECT] 	dst[0]= src[0];
+0010: [PRED] 
+0011: [PRED] 
+0012: [PRED] 
+0013: [PRED] 	// first line
+0014: [PRED] 
+0015: [GT, PRED, INTERSECT] 	for(x=0; x<srcWidth-1; x++){
+0016: [PRED] 
+0017: [GT, PRED, INTERSECT] 		dst[2*x+1]= (3*src[x] +   src[x+1])>>2;
+0018: [PRED] 
+0019: [GT, PRED, INTERSECT] 		dst[2*x+2]= (  src[x] + 3*src[x+1])>>2;
+0020: [PRED] 
+0021: [PRED] 	}
+0022: [PRED] 
+0023: [GT, PRED, INTERSECT] 	dst[2*srcWidth-1]= src[srcWidth-1];
+0024: [PRED] 
+0025: [PRED] 
+0026: [PRED] 
+0027: [PRED]         dst+= dstStride;
+0028: [PRED] 
+0029: [PRED] 
+0030: [PRED] 
+0031: [GT, PRED, INTERSECT] 	for(y=1; y<srcHeight; y++){
+0032: [PRED] 
+0033: [GT, PRED, INTERSECT] #if defined (HAVE_MMX2) || defined (HAVE_3DNOW)
+0034: [PRED] 
+0035: [GT, PRED, INTERSECT] 		const long mmxSize= srcWidth&~15;
+0036: [PRED] 
+0037: [GT, PRED, INTERSECT] 		asm volatile(
+0038: [PRED] 
+0039: [GT, PRED, INTERSECT] 			"mov %4, %%"REG_a"		\n\t"
+0040: [PRED] 
+0041: [GT, PRED, INTERSECT] 			"1:				\n\t"
+0042: [PRED] 
+0043: [GT, PRED, INTERSECT] 			"movq (%0, %%"REG_a"), %%mm0	\n\t"
+0044: [PRED] 
+0045: [GT, PRED, INTERSECT] 			"movq (%1, %%"REG_a"), %%mm1	\n\t"
+0046: [PRED] 
+0047: [GT, PRED, INTERSECT] 			"movq 1(%0, %%"REG_a"), %%mm2	\n\t"
+0048: [PRED] 
+0049: [GT, PRED, INTERSECT] 			"movq 1(%1, %%"REG_a"), %%mm3	\n\t"
+0050: [PRED] 
+0051: [GT, PRED, INTERSECT] 			"movq -1(%0, %%"REG_a"), %%mm4	\n\t"
+0052: [PRED] 
+0053: [GT, PRED, INTERSECT] 			"movq -1(%1, %%"REG_a"), %%mm5	\n\t"
+0054: [PRED] 
+0055: [GT, PRED, INTERSECT] 			PAVGB" %%mm0, %%mm5		\n\t"
+0056: [PRED] 
+0057: [GT, PRED, INTERSECT] 			PAVGB" %%mm0, %%mm3		\n\t"
+0058: [PRED] 
+0059: [GT, PRED, INTERSECT] 			PAVGB" %%mm0, %%mm5		\n\t"
+0060: [PRED] 
+0061: [GT, PRED, INTERSECT] 			PAVGB" %%mm0, %%mm3		\n\t"
+0062: [PRED] 
+0063: [GT, PRED, INTERSECT] 			PAVGB" %%mm1, %%mm4		\n\t"
+0064: [PRED] 
+0065: [GT, PRED, INTERSECT] 			PAVGB" %%mm1, %%mm2		\n\t"
+0066: [PRED] 
+0067: [GT, PRED, INTERSECT] 			PAVGB" %%mm1, %%mm4		\n\t"
+0068: [PRED] 
+0069: [GT, PRED, INTERSECT] 			PAVGB" %%mm1, %%mm2		\n\t"
+0070: [PRED] 
+0071: [GT, PRED, INTERSECT] 			"movq %%mm5, %%mm7		\n\t"
+0072: [PRED] 
+0073: [GT, PRED, INTERSECT] 			"movq %%mm4, %%mm6		\n\t"
+0074: 
+0075: [GT] 			"punpcklbw %%mm3, %%mm5		\n\t"
+0076: 
+0077: [GT] 			"punpckhbw %%mm3, %%mm7		\n\t"
+0078: 
+0079: [GT] 			"punpcklbw %%mm2, %%mm4		\n\t"
+0080: 
+0081: [GT] 			"punpckhbw %%mm2, %%mm6		\n\t"
+0082: 
+0083: [GT] #if 1
+0084: 
+0085: [GT] 			MOVNTQ" %%mm5, (%2, %%"REG_a", 2)\n\t"
+0086: 
+0087: [GT] 			MOVNTQ" %%mm7, 8(%2, %%"REG_a", 2)\n\t"
+0088: 
+0089: [GT] 			MOVNTQ" %%mm4, (%3, %%"REG_a", 2)\n\t"
+0090: 
+0091: [GT] 			MOVNTQ" %%mm6, 8(%3, %%"REG_a", 2)\n\t"
+0092: 
+0093: [GT] #else
+0094: 
+0095: [GT] 			"movq %%mm5, (%2, %%"REG_a", 2)	\n\t"
+0096: 
+0097: [GT] 			"movq %%mm7, 8(%2, %%"REG_a", 2)\n\t"
+0098: 
+0099: [GT] 			"movq %%mm4, (%3, %%"REG_a", 2)	\n\t"
+0100: 
+0101: [GT] 			"movq %%mm6, 8(%3, %%"REG_a", 2)\n\t"
+0102: 
+0103: [GT] #endif
+0104: 
+0105: [GT] 			"add $8, %%"REG_a"		\n\t"
+0106: 
+0107: [GT] 			" js 1b				\n\t"
+0108: 
+0109: [GT] 			:: "r" (src + mmxSize  ), "r" (src + srcStride + mmxSize  ),
+0110: 
+0111: [GT] 			   "r" (dst + mmxSize*2), "r" (dst + dstStride + mmxSize*2),
+0112: 
+0113: [GT] 			   "g" (-mmxSize)
+0114: 
+0115: [GT] 			: "%"REG_a
+0116: 
+0117: 
+0118: 
+0119: [GT] 		);
+0120: 
+0121: [GT] #else
+0122: 
+0123: [GT] 		const long mmxSize=1;
+0124: 
+0125: [GT] #endif
+0126: 
+0127: [GT] 		dst[0        ]= (3*src[0] +   src[srcStride])>>2;
+0128: 
+0129: [GT] 		dst[dstStride]= (  src[0] + 3*src[srcStride])>>2;
+0130: 
+0131: 
+0132: 
+0133: [GT] 		for(x=mmxSize-1; x<srcWidth-1; x++){
+0134: 
+0135: [GT] 			dst[2*x          +1]= (3*src[x+0] +   src[x+srcStride+1])>>2;
+0136: 
+0137: [GT] 			dst[2*x+dstStride+2]= (  src[x+0] + 3*src[x+srcStride+1])>>2;
+0138: 
+0139: [GT] 			dst[2*x+dstStride+1]= (  src[x+1] + 3*src[x+srcStride  ])>>2;
+0140: 
+0141: [GT] 			dst[2*x          +2]= (3*src[x+1] +   src[x+srcStride  ])>>2;
+0142: 
+0143: 		}
+0144: 
+0145: [GT] 		dst[srcWidth*2 -1            ]= (3*src[srcWidth-1] +   src[srcWidth-1 + srcStride])>>2;
+0146: 
+0147: [GT] 		dst[srcWidth*2 -1 + dstStride]= (  src[srcWidth-1] + 3*src[srcWidth-1 + srcStride])>>2;
+0148: 
+0149: 
+0150: 
+0151: [GT] 		dst+=dstStride*2;
+0152: 
+0153: [GT] 		src+=srcStride;
+0154: 
+0155: 	}
+0156: 
+0157: 
+0158: 
+0159: 	// last line
+0160: 
+0161: #if 1
+0162: 
+0163: 	dst[0]= src[0];
+0164: 
+0165: 
+0166: 
+0167: 	for(x=0; x<srcWidth-1; x++){
+0168: 
+0169: 		dst[2*x+1]= (3*src[x] +   src[x+1])>>2;
+0170: 
+0171: 		dst[2*x+2]= (  src[x] + 3*src[x+1])>>2;
+0172: 
+0173: 	}
+0174: 
+0175: 	dst[2*srcWidth-1]= src[srcWidth-1];
+0176: 
+0177: [GT] #else
+0178: 
+0179: [GT] 	for(x=0; x<srcWidth; x++){
+0180: 
+0181: [GT] 		dst[2*x+0]=
+0182: 
+0183: [GT] 		dst[2*x+1]= src[x];
+0184: 
+0185: 	}
+0186: 
+0187: [GT] #endif
+0188: 
+0189: 
+0190: 
+0191: [GT] #ifdef HAVE_MMX
+0192: 
+0193: [GT] asm volatile(   EMMS" \n\t"
+0194: 
+0195: [GT]         	SFENCE" \n\t"
+0196: 
+0197: [GT]         	:::"memory");
+0198: 
+0199: #endif
+0200: 
+0201: }
+0202: 
+
+================================================================================

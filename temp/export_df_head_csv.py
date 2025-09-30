@@ -26,7 +26,7 @@ import sys
 import pandas as pd
 
 
-DEFAULT_INPUT = os.path.join("data", "input", "0_cpg_input.pkl")
+DEFAULT_INPUT = os.path.join("data", "input", "1_cpg_input.pkl")
 DEFAULT_OUTPUT = os.path.join("temp", "df_head20.csv")
 DEFAULT_ROWS = 10
 

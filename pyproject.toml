@@ -1,0 +1,15 @@
+[project]
+name = "vul-lmggnn"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "matplotlib>=3.10.6",
+    "pandas>=2.3.2",
+    "scikit-learn>=1.7.2",
+    "seaborn>=0.13.2",
+    "torch>=2.8.0",
+    "torch-geometric>=2.6.1",
+    "transformers>=4.56.2",
+]

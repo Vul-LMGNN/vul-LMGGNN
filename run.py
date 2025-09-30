@@ -147,28 +147,28 @@ if __name__ == '__main__':
         early_stopping = 0
         patience = 10
 
-        for epoch in range(1, NUM_EPOCHS + 1):
-            train(model, device, train_loader, optimizer, epoch)
-            loss, acc, precision, recall, f1 = validate(model, device, val_loader, epoch)
-            losses.append(loss)
-            if f1 > best_f1:
-                best_f1 = f1
-                torch.save(model.state_dict(), PATH)
-            if loss < best_loss:
-                best_loss = loss
-                early_stopping = 0
-            else:
-                early_stopping += 1
-                print(f"Early stopping: {early_stopping}")
-                if early_stopping >= patience:
-                    print("Early stopping")
-                    break
-            print()
-        print(f"Training finished. Best F1: {best_f1:.4f}")
-        plot_validation_loss(losses, 'workspace/validation_loss.png') 
+        # for epoch in range(1, NUM_EPOCHS + 1):
+        #     train(model, device, train_loader, optimizer, epoch)
+        #     loss, acc, precision, recall, f1 = validate(model, device, val_loader, epoch)
+        #     losses.append(loss)
+        #     if f1 > best_f1:
+        #         best_f1 = f1
+        #         torch.save(model.state_dict(), PATH)
+        #     if loss < best_loss:
+        #         best_loss = loss
+        #         early_stopping = 0
+        #     else:
+        #         early_stopping += 1
+        #         print(f"Early stopping: {early_stopping}")
+        #         if early_stopping >= patience:
+        #             print("Early stopping")
+        #             break
+        #     print()
+        # print(f"Training finished. Best F1: {best_f1:.4f}")
+        # plot_validation_loss(losses, 'workspace/validation_loss.png') 
 
         # Load best model and test
-        model_test.load_state_dict(torch.load(PATH))
+        model_test.load_state_dict(torch.load(PATH, map_location=device))
         print("Testing full")
         test(model_test, device, test_loader, 'workspace/')
         print("Testing short")

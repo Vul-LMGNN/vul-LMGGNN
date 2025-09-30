@@ -1,0 +1,12 @@
+{
+    "timestamp": "2025-09-30T13:31:34.155554",
+    "num_samples_requested": 2000,
+    "num_samples_processed": 64,
+    "num_meaningful_xai": 32,
+    "num_meaningless_xai": 32,
+    "averages": {
+        "msp": 0.211870235514682,
+        "msr": 0.211870235514682,
+        "miou": 0.14549753443888855
+    }
+}
