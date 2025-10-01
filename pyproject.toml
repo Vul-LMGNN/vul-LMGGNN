@@ -6,10 +6,10 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "matplotlib>=3.10.6",
-    "pandas>=2.3.2",
     "scikit-learn>=1.7.2",
     "seaborn>=0.13.2",
     "torch>=2.8.0",
     "torch-geometric>=2.6.1",
+    "torchvision>=0.23.0",
     "transformers>=4.56.2",
 ]

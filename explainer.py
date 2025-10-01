@@ -28,7 +28,7 @@ if __name__ == "__main__":
     gated_graph_conv_args = Bertggnn.model["gated_graph_conv_args"]
     
     model_origin = Devign1(gated_graph_conv_args, device=DEVICE).to(DEVICE)
-    state_dict = torch.load("data/model/devign1.pt", map_location=DEVICE)
+    state_dict = torch.load("data/model/devign1_manhnhatttt.pt", map_location=DEVICE)
     model_origin.load_state_dict(state_dict)
     model_origin.eval()
     
@@ -97,7 +97,7 @@ if __name__ == "__main__":
             print(f"Original class: {test_data.y.item()}")
         
             # Chỉ chạy explainer khi model dự đoán có lỗ hổng
-            if original_prediction <= 0.5:
+            if original_prediction <= 0.5 or not vulnerable_lines:
                 print("Model predicts no vulnerability, skipping explanation")
                 global_sample_idx += 1
                 continue

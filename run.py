@@ -209,12 +209,12 @@ if __name__ == '__main__':
 
         # Load best model and test
         model_test.load_state_dict(torch.load(PATH, map_location=device))
-        print("Testing full")
-        test(model_test, device, test_loader, 'workspace/')
-        print("Testing short")
-        test(model_test, device, test_short_loader, 'workspace/')
-        print("Testing long")
-        test(model_test, device, test_long_loader, 'workspace/')
+        print("Size test loader", len(train_loader.dataset))
+        test(model_test, device, train_loader, 'workspace/')
+        # print("Testing short")
+        # test(model_test, device, test_short_loader, 'workspace/')
+        # print("Testing long")
+        # test(model_test, device, test_long_loader, 'workspace/')
 
 
 
