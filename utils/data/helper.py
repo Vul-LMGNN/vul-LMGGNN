@@ -2,7 +2,10 @@ import glob
 import pickle
 
 import pandas as pd
+from models.GraphCodeBERT import GraphCodeBertClassifier
 import numpy as np
+import torch
+from transformers import AutoModel, AutoTokenizer
 import os
 from os import listdir
 from os.path import isfile, join
@@ -124,3 +127,24 @@ def slice_frame(data_frame: pd.DataFrame, size: int):
 
 def check_split_exists(split_dir):
     return os.path.isfile(os.path.join(split_dir, 'split_idx.pkl'))
+
+def convert_pt_to_hf(finetune_file, out):
+    """Convert .pt checkpoint to Hugging Face format"""
+    
+    if not os.path.exists(finetune_file):
+        raise FileNotFoundError(f"Checkpoint {finetune_file} not found!")
+    
+    # Create output directory
+    os.makedirs(out, exist_ok=True)
+    
+    # Load model and checkpoint
+    m = GraphCodeBertClassifier()
+    state_dict = torch.load(finetune_file, map_location="cpu")
+    m.load_state_dict(state_dict)
+    
+    # Save backbone in HF format
+    m.backbone.save_pretrained(out)
+    
+    # Save tokenizer
+    tokenizer = AutoTokenizer.from_pretrained("microsoft/graphcodebert-base")
+    tokenizer.save_pretrained(out)

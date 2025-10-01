@@ -1,0 +1,301 @@
+nohup: ignoring input
+<class 'pandas.core.frame.DataFrame'>
+Index: 992 entries, 1 to 1002
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   992 non-null    object
+ 1   target  992 non-null    int64 
+ 2   func    992 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.1 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 968 entries, 10046 to 11047
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   968 non-null    object
+ 1   target  968 non-null    int64 
+ 2   func    968 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.0 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 963 entries, 11048 to 12055
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   963 non-null    object
+ 1   target  963 non-null    int64 
+ 2   func    963 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 1.9 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 979 entries, 12056 to 13060
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   979 non-null    object
+ 1   target  979 non-null    int64 
+ 2   func    979 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.0 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 1016 entries, 13061 to 14065
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   1016 non-null   object
+ 1   target  1016 non-null   int64 
+ 2   func    1016 non-null   object
+dtypes: int64(1), object(2)
+memory usage: 2.6 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 953 entries, 14066 to 15070
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   953 non-null    object
+ 1   target  953 non-null    int64 
+ 2   func    953 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 1.9 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 975 entries, 15071 to 16076
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   975 non-null    object
+ 1   target  975 non-null    int64 
+ 2   func    975 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.0 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 973 entries, 16077 to 17080
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   973 non-null    object
+ 1   target  973 non-null    int64 
+ 2   func    973 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 1.9 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 993 entries, 17081 to 18084
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   993 non-null    object
+ 1   target  993 non-null    int64 
+ 2   func    993 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.2 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 1002 entries, 18085 to 19085
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   1002 non-null   object
+ 1   target  1002 non-null   int64 
+ 2   func    1002 non-null   object
+dtypes: int64(1), object(2)
+memory usage: 2.1 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 1029 entries, 19086 to 20092
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   1029 non-null   object
+ 1   target  1029 non-null   int64 
+ 2   func    1029 non-null   object
+dtypes: int64(1), object(2)
+memory usage: 3.3 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 980 entries, 1003 to 2004
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   980 non-null    object
+ 1   target  980 non-null    int64 
+ 2   func    980 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.2 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 992 entries, 20093 to 21096
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   992 non-null    object
+ 1   target  992 non-null    int64 
+ 2   func    992 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.3 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 985 entries, 21097 to 22102
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   985 non-null    object
+ 1   target  985 non-null    int64 
+ 2   func    985 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.6 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 992 entries, 22103 to 23105
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   992 non-null    object
+ 1   target  992 non-null    int64 
+ 2   func    992 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.3 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 993 entries, 23106 to 24107
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   993 non-null    object
+ 1   target  993 non-null    int64 
+ 2   func    993 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.1 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 985 entries, 24108 to 25113
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   985 non-null    object
+ 1   target  985 non-null    int64 
+ 2   func    985 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.1 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 957 entries, 25114 to 26115
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   957 non-null    object
+ 1   target  957 non-null    int64 
+ 2   func    957 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 1.9 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 969 entries, 26116 to 27119
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   969 non-null    object
+ 1   target  969 non-null    int64 
+ 2   func    969 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.0 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 197 entries, 27120 to 27317
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   197 non-null    object
+ 1   target  197 non-null    int64 
+ 2   func    197 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 466.2 KB
+<class 'pandas.core.frame.DataFrame'>
+Index: 978 entries, 2005 to 3005
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   978 non-null    object
+ 1   target  978 non-null    int64 
+ 2   func    978 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.1 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 983 entries, 3006 to 4008
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   983 non-null    object
+ 1   target  983 non-null    int64 
+ 2   func    983 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.2 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 986 entries, 4009 to 5015
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   986 non-null    object
+ 1   target  986 non-null    int64 
+ 2   func    986 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.1 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 971 entries, 5016 to 6020
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   971 non-null    object
+ 1   target  971 non-null    int64 
+ 2   func    971 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 1.8 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 993 entries, 6021 to 7025
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   993 non-null    object
+ 1   target  993 non-null    int64 
+ 2   func    993 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.5 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 969 entries, 7026 to 8031
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   969 non-null    object
+ 1   target  969 non-null    int64 
+ 2   func    969 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.0 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 972 entries, 8032 to 9041
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   972 non-null    object
+ 1   target  972 non-null    int64 
+ 2   func    972 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 1.9 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 991 entries, 9042 to 10045
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   991 non-null    object
+ 1   target  991 non-null    int64 
+ 2   func    991 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.3 MB
+Loading split datasets from data/split/
+Tình trạng tất cả GPU hiện tại:
+GPU 0: total=81920 MB, used=80499 MB, free=550 MB
+GPU 1: total=81920 MB, used=75329 MB, free=5721 MB
+GPU 2: total=81920 MB, used=80832 MB, free=218 MB
+GPU 3: total=81920 MB, used=79229 MB, free=1821 MB
+GPU 4: total=81920 MB, used=70529 MB, free=10521 MB
+GPU 5: total=81920 MB, used=63525 MB, free=17525 MB
+GPU 6: total=81920 MB, used=72761 MB, free=8289 MB
+GPU 7: total=81920 MB, used=64568 MB, free=16481 MB
+
+Chọn GPU có nhiều VRAM trống nhất: 5
+Torch device = cuda:5
+Using Bert from hugging face: data/model/graphcodebert_finetune_hf
+Using Bert from hugging face: data/model/graphcodebert_finetune_hf
+Bert finetuned: True
+Using Bert from hugging face: data/model/graphcodebert_finetune_hf
+[warn] unexpected keys in state dict: ['classifier_ggnn.0.weight', 'classifier_ggnn.0.bias', 'classifier_ggnn.3.weight', 'classifier_ggnn.3.bias', 'classifier_bert.weight', 'classifier_bert.bias']
+Export all (orig order):   0%|          | 0/209 [00:00<?, ?it/s]Export all (orig order):   0%|          | 1/209 [00:05<20:25,  5.89s/it]Export all (orig order):   1%|          | 2/209 [00:11<19:18,  5.60s/it]Export all (orig order):   1%|▏         | 3/209 [00:17<19:26,  5.66s/it]Export all (orig order):   2%|▏         | 4/209 [00:22<19:14,  5.63s/it]Export all (orig order):   2%|▏         | 5/209 [00:28<19:19,  5.69s/it]Export all (orig order):   3%|▎         | 6/209 [00:31<16:48,  4.97s/it]Export all (orig order):   3%|▎         | 7/209 [00:35<15:22,  4.57s/it]Export all (orig order):   4%|▍         | 8/209 [00:38<13:27,  4.02s/it]Export all (orig order):   4%|▍         | 9/209 [00:41<12:46,  3.83s/it]Export all (orig order):   5%|▍         | 10/209 [00:47<14:11,  4.28s/it]Export all (orig order):   5%|▌         | 11/209 [00:53<16:28,  4.99s/it]Export all (orig order):   6%|▌         | 12/209 [01:00<18:04,  5.51s/it]Export all (orig order):   6%|▌         | 13/209 [01:06<18:12,  5.57s/it]Export all (orig order):   7%|▋         | 14/209 [01:11<17:24,  5.36s/it]Export all (orig order):   7%|▋         | 15/209 [01:15<15:53,  4.92s/it]Export all (orig order):   8%|▊         | 16/209 [01:16<12:05,  3.76s/it]Export all (orig order):   8%|▊         | 17/209 [01:18<10:54,  3.41s/it]Export all (orig order):   9%|▊         | 18/209 [01:20<09:47,  3.07s/it]Export all (orig order):   9%|▉         | 19/209 [01:23<09:10,  2.90s/it]Export all (orig order):  10%|▉         | 20/209 [01:27<10:37,  3.37s/it]Export all (orig order):  10%|█         | 21/209 [01:32<11:18,  3.61s/it]Export all (orig order):  11%|█         | 22/209 [01:37<12:32,  4.02s/it]Export all (orig order):  11%|█         | 23/209 [01:42<13:28,  4.35s/it]Export all (orig order):  11%|█▏        | 24/209 [01:44<11:23,  3.70s/it]Export all (orig order):  12%|█▏        | 25/209 [01:46<09:54,  3.23s/it]Export all (orig order):  12%|█▏        | 26/209 [01:47<08:01,  2.63s/it]Export all (orig order):  13%|█▎        | 27/209 [01:50<08:10,  2.70s/it]Export all (orig order):  13%|█▎        | 28/209 [01:51<06:49,  2.26s/it]Export all (orig order):  14%|█▍        | 29/209 [01:56<09:19,  3.11s/it]Export all (orig order):  14%|█▍        | 30/209 [02:03<12:01,  4.03s/it]Export all (orig order):  15%|█▍        | 31/209 [02:08<13:06,  4.42s/it]Export all (orig order):  15%|█▌        | 32/209 [02:12<12:35,  4.27s/it]Export all (orig order):  16%|█▌        | 33/209 [02:19<14:42,  5.01s/it]Export all (orig order):  16%|█▋        | 34/209 [02:22<13:29,  4.63s/it]Export all (orig order):  17%|█▋        | 35/209 [02:23<10:18,  3.55s/it]Export all (orig order):  17%|█▋        | 36/209 [02:26<09:24,  3.26s/it]Export all (orig order):  18%|█▊        | 37/209 [02:28<08:36,  3.00s/it]Export all (orig order):  18%|█▊        | 38/209 [02:31<08:29,  2.98s/it]Export all (orig order):  19%|█▊        | 39/209 [02:34<07:47,  2.75s/it]Export all (orig order):  19%|█▉        | 40/209 [02:36<07:16,  2.58s/it]Export all (orig order):  20%|█▉        | 41/209 [02:40<08:42,  3.11s/it]Export all (orig order):  20%|██        | 42/209 [02:47<12:12,  4.39s/it]Export all (orig order):  21%|██        | 43/209 [02:54<14:18,  5.17s/it]Export all (orig order):  21%|██        | 44/209 [02:58<12:41,  4.61s/it]Export all (orig order):  22%|██▏       | 45/209 [03:00<10:49,  3.96s/it]Export all (orig order):  22%|██▏       | 46/209 [03:03<09:47,  3.61s/it]Export all (orig order):  22%|██▏       | 47/209 [03:05<08:08,  3.02s/it]Export all (orig order):  23%|██▎       | 48/209 [03:08<08:41,  3.24s/it]Export all (orig order):  23%|██▎       | 49/209 [03:11<08:01,  3.01s/it]Export all (orig order):  24%|██▍       | 50/209 [03:14<08:14,  3.11s/it]Export all (orig order):  24%|██▍       | 51/209 [03:18<08:55,  3.39s/it]Export all (orig order):  25%|██▍       | 52/209 [03:21<08:47,  3.36s/it]Export all (orig order):  25%|██▌       | 53/209 [03:26<09:32,  3.67s/it]Export all (orig order):  26%|██▌       | 54/209 [03:31<10:51,  4.20s/it]Export all (orig order):  26%|██▋       | 55/209 [03:36<10:49,  4.22s/it]Export all (orig order):  27%|██▋       | 56/209 [03:37<08:59,  3.52s/it]Export all (orig order):  27%|██▋       | 57/209 [03:40<08:22,  3.31s/it]Export all (orig order):  28%|██▊       | 58/209 [03:42<07:22,  2.93s/it]Export all (orig order):  28%|██▊       | 59/209 [03:45<07:12,  2.89s/it]Export all (orig order):  29%|██▊       | 60/209 [03:48<07:19,  2.95s/it]Export all (orig order):  29%|██▉       | 61/209 [03:51<07:04,  2.87s/it]Export all (orig order):  30%|██▉       | 62/209 [03:56<08:44,  3.57s/it]Export all (orig order):  30%|███       | 63/209 [04:01<09:19,  3.83s/it]Export all (orig order):  31%|███       | 64/209 [04:05<09:50,  4.07s/it]Export all (orig order):  31%|███       | 65/209 [04:10<10:00,  4.17s/it]Export all (orig order):  32%|███▏      | 66/209 [04:13<09:22,  3.93s/it]Export all (orig order):  32%|███▏      | 67/209 [04:17<09:12,  3.89s/it]Export all (orig order):  33%|███▎      | 68/209 [04:19<08:14,  3.51s/it]Export all (orig order):  33%|███▎      | 69/209 [04:22<07:14,  3.10s/it]Export all (orig order):  33%|███▎      | 70/209 [04:24<06:38,  2.86s/it]Export all (orig order):  34%|███▍      | 71/209 [04:27<06:45,  2.94s/it]Export all (orig order):  34%|███▍      | 72/209 [04:30<07:03,  3.09s/it]Export all (orig order):  35%|███▍      | 73/209 [04:36<08:30,  3.75s/it]Export all (orig order):  35%|███▌      | 74/209 [04:39<08:24,  3.74s/it]Export all (orig order):  36%|███▌      | 75/209 [04:44<09:07,  4.09s/it]Export all (orig order):  36%|███▋      | 76/209 [04:48<09:04,  4.09s/it]Export all (orig order):  37%|███▋      | 77/209 [04:51<07:57,  3.61s/it]Export all (orig order):  37%|███▋      | 78/209 [04:54<07:17,  3.34s/it]Export all (orig order):  38%|███▊      | 79/209 [04:55<05:54,  2.73s/it]Export all (orig order):  38%|███▊      | 80/209 [04:57<05:32,  2.58s/it]Export all (orig order):  39%|███▉      | 81/209 [05:00<05:37,  2.63s/it]Export all (orig order):  39%|███▉      | 82/209 [05:04<06:30,  3.07s/it]Export all (orig order):  40%|███▉      | 83/209 [05:08<06:59,  3.33s/it]Export all (orig order):  40%|████      | 84/209 [05:13<07:57,  3.82s/it]Export all (orig order):  41%|████      | 85/209 [05:18<08:37,  4.17s/it]Export all (orig order):  41%|████      | 86/209 [05:22<08:38,  4.22s/it]Export all (orig order):  42%|████▏     | 87/209 [05:25<07:51,  3.87s/it]Export all (orig order):  42%|████▏     | 88/209 [05:28<06:57,  3.45s/it]Export all (orig order):  43%|████▎     | 89/209 [05:30<06:22,  3.19s/it]Export all (orig order):  43%|████▎     | 90/209 [05:34<06:30,  3.28s/it]Export all (orig order):  44%|████▎     | 91/209 [05:37<06:09,  3.13s/it]Export all (orig order):  44%|████▍     | 92/209 [05:41<06:55,  3.55s/it]Export all (orig order):  44%|████▍     | 93/209 [05:46<07:23,  3.83s/it]Export all (orig order):  45%|████▍     | 94/209 [05:55<10:21,  5.40s/it]Export all (orig order):  45%|████▌     | 95/209 [06:00<10:26,  5.50s/it]Export all (orig order):  46%|████▌     | 96/209 [06:01<07:51,  4.17s/it]Export all (orig order):  46%|████▋     | 97/209 [06:05<07:16,  3.89s/it]Export all (orig order):  47%|████▋     | 98/209 [06:09<07:09,  3.87s/it]Export all (orig order):  47%|████▋     | 99/209 [06:11<06:04,  3.32s/it]Export all (orig order):  48%|████▊     | 100/209 [06:13<05:17,  2.91s/it]Export all (orig order):  48%|████▊     | 101/209 [06:16<05:25,  3.01s/it]Export all (orig order):  49%|████▉     | 102/209 [06:21<06:27,  3.62s/it]Export all (orig order):  49%|████▉     | 103/209 [06:27<07:46,  4.40s/it]Export all (orig order):  50%|████▉     | 104/209 [06:31<07:42,  4.40s/it]Export all (orig order):  50%|█████     | 105/209 [06:35<07:01,  4.06s/it]Export all (orig order):  51%|█████     | 106/209 [06:36<05:31,  3.22s/it]Export all (orig order):  51%|█████     | 107/209 [06:38<04:57,  2.91s/it]Export all (orig order):  52%|█████▏    | 108/209 [06:41<04:52,  2.90s/it]Export all (orig order):  52%|█████▏    | 109/209 [06:45<05:07,  3.08s/it]Export all (orig order):  53%|█████▎    | 110/209 [06:46<04:19,  2.62s/it]Export all (orig order):  53%|█████▎    | 111/209 [06:48<03:45,  2.30s/it]Export all (orig order):  54%|█████▎    | 112/209 [06:50<03:55,  2.43s/it]Export all (orig order):  54%|█████▍    | 113/209 [06:53<03:48,  2.38s/it]Export all (orig order):  55%|█████▍    | 114/209 [06:57<04:44,  3.00s/it]Export all (orig order):  55%|█████▌    | 115/209 [07:02<05:49,  3.72s/it]Export all (orig order):  56%|█████▌    | 116/209 [07:08<06:31,  4.21s/it]Export all (orig order):  56%|█████▌    | 117/209 [07:12<06:22,  4.16s/it]Export all (orig order):  56%|█████▋    | 118/209 [07:14<05:35,  3.69s/it]Export all (orig order):  57%|█████▋    | 119/209 [07:17<04:54,  3.27s/it]Export all (orig order):  57%|█████▋    | 120/209 [07:19<04:11,  2.82s/it]Export all (orig order):  58%|█████▊    | 121/209 [07:21<04:01,  2.74s/it]Export all (orig order):  58%|█████▊    | 122/209 [07:24<03:52,  2.68s/it]Export all (orig order):  59%|█████▉    | 123/209 [07:27<04:10,  2.91s/it]Export all (orig order):  59%|█████▉    | 124/209 [07:29<03:50,  2.71s/it]Export all (orig order):  60%|█████▉    | 125/209 [07:31<03:30,  2.51s/it]Export all (orig order):  60%|██████    | 126/209 [07:37<04:39,  3.36s/it]Export all (orig order):  61%|██████    | 127/209 [07:41<04:52,  3.57s/it]Export all (orig order):  61%|██████    | 128/209 [07:46<05:25,  4.01s/it]Export all (orig order):  62%|██████▏   | 129/209 [07:52<06:16,  4.70s/it]Export all (orig order):  62%|██████▏   | 130/209 [07:54<05:06,  3.88s/it]Export all (orig order):  63%|██████▎   | 131/209 [07:56<04:17,  3.31s/it]Export all (orig order):  63%|██████▎   | 132/209 [07:57<03:22,  2.63s/it]Export all (orig order):  64%|██████▎   | 133/209 [07:58<02:42,  2.14s/it]Export all (orig order):  64%|██████▍   | 134/209 [07:59<02:09,  1.72s/it]Export all (orig order):  65%|██████▍   | 135/209 [08:02<02:37,  2.13s/it]Export all (orig order):  65%|██████▌   | 136/209 [08:04<02:28,  2.04s/it]Export all (orig order):  66%|██████▌   | 137/209 [08:06<02:38,  2.20s/it]Export all (orig order):  66%|██████▌   | 138/209 [08:09<02:39,  2.25s/it]Export all (orig order):  67%|██████▋   | 139/209 [08:13<03:21,  2.88s/it]Export all (orig order):  67%|██████▋   | 140/209 [08:17<03:50,  3.35s/it]Export all (orig order):  67%|██████▋   | 141/209 [08:24<04:43,  4.17s/it]Export all (orig order):  68%|██████▊   | 142/209 [08:27<04:26,  3.98s/it]Export all (orig order):  68%|██████▊   | 143/209 [08:30<04:06,  3.74s/it]Export all (orig order):  69%|██████▉   | 144/209 [08:32<03:27,  3.19s/it]Export all (orig order):  69%|██████▉   | 145/209 [08:35<03:16,  3.07s/it]Export all (orig order):  70%|██████▉   | 146/209 [08:36<02:37,  2.49s/it]Export all (orig order):  70%|███████   | 147/209 [08:37<02:06,  2.05s/it]Export all (orig order):  71%|███████   | 148/209 [08:40<02:12,  2.18s/it]Export all (orig order):  71%|███████▏  | 149/209 [08:42<02:15,  2.25s/it]Export all (orig order):  72%|███████▏  | 150/209 [08:45<02:31,  2.58s/it]Export all (orig order):  72%|███████▏  | 151/209 [08:50<03:13,  3.33s/it]Export all (orig order):  73%|███████▎  | 152/209 [08:54<03:21,  3.53s/it]Export all (orig order):  73%|███████▎  | 153/209 [09:00<03:44,  4.00s/it]Export all (orig order):  74%|███████▎  | 154/209 [09:03<03:28,  3.80s/it]Export all (orig order):  74%|███████▍  | 155/209 [09:06<03:13,  3.59s/it]Export all (orig order):  75%|███████▍  | 156/209 [09:07<02:32,  2.87s/it]Export all (orig order):  75%|███████▌  | 157/209 [09:11<02:38,  3.04s/it]Export all (orig order):  76%|███████▌  | 158/209 [09:14<02:34,  3.02s/it]Export all (orig order):  76%|███████▌  | 159/209 [09:16<02:20,  2.82s/it]Export all (orig order):  77%|███████▋  | 160/209 [09:22<02:59,  3.66s/it]Export all (orig order):  77%|███████▋  | 161/209 [09:27<03:14,  4.06s/it]Export all (orig order):  78%|███████▊  | 162/209 [09:32<03:25,  4.36s/it]Export all (orig order):  78%|███████▊  | 163/209 [09:38<03:49,  4.99s/it]Export all (orig order):  78%|███████▊  | 164/209 [09:40<03:07,  4.17s/it]Export all (orig order):  79%|███████▉  | 165/209 [09:43<02:49,  3.86s/it]Export all (orig order):  79%|███████▉  | 166/209 [09:46<02:25,  3.37s/it]Export all (orig order):  80%|███████▉  | 167/209 [09:48<02:11,  3.12s/it]Export all (orig order):  80%|████████  | 168/209 [09:50<01:53,  2.77s/it]Export all (orig order):  81%|████████  | 169/209 [09:52<01:44,  2.60s/it]Export all (orig order):  81%|████████▏ | 170/209 [09:54<01:32,  2.38s/it]Export all (orig order):  82%|████████▏ | 171/209 [09:56<01:25,  2.26s/it]Export all (orig order):  82%|████████▏ | 172/209 [10:01<01:51,  3.03s/it]Export all (orig order):  83%|████████▎ | 173/209 [10:06<02:13,  3.72s/it]Export all (orig order):  83%|████████▎ | 174/209 [10:12<02:33,  4.40s/it]Export all (orig order):  84%|████████▎ | 175/209 [10:17<02:30,  4.44s/it]Export all (orig order):  84%|████████▍ | 176/209 [10:21<02:20,  4.26s/it]Export all (orig order):  85%|████████▍ | 177/209 [10:25<02:14,  4.20s/it]Export all (orig order):  85%|████████▌ | 178/209 [10:27<01:52,  3.63s/it]Export all (orig order):  86%|████████▌ | 179/209 [10:30<01:38,  3.29s/it]Export all (orig order):  86%|████████▌ | 180/209 [10:32<01:24,  2.90s/it]Export all (orig order):  87%|████████▋ | 181/209 [10:34<01:17,  2.78s/it]Export all (orig order):  87%|████████▋ | 182/209 [10:37<01:17,  2.87s/it]Export all (orig order):  88%|████████▊ | 183/209 [10:41<01:21,  3.14s/it]Export all (orig order):  88%|████████▊ | 184/209 [10:46<01:34,  3.78s/it]Export all (orig order):  89%|████████▊ | 185/209 [10:50<01:33,  3.89s/it]Export all (orig order):  89%|████████▉ | 186/209 [10:54<01:29,  3.88s/it]Export all (orig order):  89%|████████▉ | 187/209 [10:59<01:30,  4.10s/it]Export all (orig order):  90%|████████▉ | 188/209 [11:01<01:11,  3.43s/it]Export all (orig order):  90%|█████████ | 189/209 [11:02<00:56,  2.84s/it]Export all (orig order):  91%|█████████ | 190/209 [11:05<00:54,  2.88s/it]Export all (orig order):  91%|█████████▏| 191/209 [11:07<00:47,  2.66s/it]Export all (orig order):  92%|█████████▏| 192/209 [11:11<00:52,  3.08s/it]Export all (orig order):  92%|█████████▏| 193/209 [11:14<00:45,  2.86s/it]Export all (orig order):  93%|█████████▎| 194/209 [11:17<00:44,  2.99s/it]Export all (orig order):  93%|█████████▎| 195/209 [11:22<00:48,  3.49s/it]Export all (orig order):  94%|█████████▍| 196/209 [11:26<00:46,  3.61s/it]Export all (orig order):  94%|█████████▍| 197/209 [11:29<00:42,  3.56s/it]Export all (orig order):  95%|█████████▍| 198/209 [11:33<00:39,  3.61s/it]Export all (orig order):  95%|█████████▌| 199/209 [11:36<00:36,  3.64s/it]Export all (orig order):  96%|█████████▌| 200/209 [11:38<00:28,  3.15s/it]Export all (orig order):  96%|█████████▌| 201/209 [11:41<00:24,  3.12s/it]Export all (orig order):  97%|█████████▋| 202/209 [11:44<00:20,  2.89s/it]Export all (orig order):  97%|█████████▋| 203/209 [11:46<00:15,  2.66s/it]Export all (orig order):  98%|█████████▊| 204/209 [11:48<00:12,  2.41s/it]Export all (orig order):  98%|█████████▊| 205/209 [11:49<00:07,  1.95s/it]Export all (orig order):  99%|█████████▊| 206/209 [11:51<00:06,  2.16s/it]Export all (orig order):  99%|█████████▉| 207/209 [11:53<00:04,  2.17s/it]Export all (orig order): 100%|█████████▉| 208/209 [11:59<00:03,  3.09s/it]Export all (orig order): 100%|██████████| 209/209 [12:03<00:00,  3.31s/it]Export all (orig order): 100%|██████████| 209/209 [12:03<00:00,  3.46s/it]
+Wrote features to workspace/GGNNinput_graph_ggnn.jsonlines

@@ -1,14 +1,17 @@
 from argparse import ArgumentParser
 import os
 import json
+import subprocess
 import torch
 import torch.nn.functional as F
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
 from tqdm import tqdm
+import numpy as np
+import random
 
 import configs
 from models.StageGGNN import StageGGNN
-from models.LMGNN import BertGGCN
+from models.LMGNN import BertGGCN, BertGGCNFeature
 from models.Devign1 import Devign1Feature, Devign1
 from test import test
 from utils.data.helper import check_split_exists, loads
@@ -93,6 +96,35 @@ def validate(model, device, test_loader, epoch):
 
     return test_loss, accuracy, precision, recall, f1
 
+def get_all_gpus_info():
+    result = subprocess.run(
+        ["nvidia-smi", "--query-gpu=index,memory.total,memory.used,memory.free",
+         "--format=csv,noheader,nounits"],
+        stdout=subprocess.PIPE, text=True
+    )
+    gpus = []
+    for line in result.stdout.strip().split("\n"):
+        parts = line.split(",")
+        # Bỏ khoảng trắng dư thừa và convert
+        idx, total, used, free = [int(p.strip()) for p in parts]
+        gpus.append({"id": idx, "total": total, "used": used, "free": free})
+    return gpus
+
+def get_free_gpu():
+    gpus = get_all_gpus_info()
+    best_gpu = max(gpus, key=lambda x: x["free"])
+    return best_gpu["id"], gpus
+
+def set_seed(seed: int = 42):
+    random.seed(seed)  # Python random
+    np.random.seed(seed)  # NumPy random
+    torch.manual_seed(seed)  # PyTorch CPU
+    torch.cuda.manual_seed(seed)  # PyTorch GPU
+    torch.cuda.manual_seed_all(seed)  # nếu dùng multi-GPU
+
+    # Đảm bảo kết quả tái lập (nhưng có thể chậm hơn một chút)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
 
 if __name__ == '__main__':
     parser: ArgumentParser = ArgumentParser()
@@ -108,6 +140,8 @@ if __name__ == '__main__':
     split_dir = PATHS.split
     input_dataset = loads(PATHS.input)
     
+    set_seed(args.seed)
+    
     if check_split_exists(split_dir):
         train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = load_split_datasets(split_dir, input_dataset)
     else:
@@ -122,22 +156,28 @@ if __name__ == '__main__':
     gated_graph_conv_args = Bertggnn.model["gated_graph_conv_args"]
     conv_args = Bertggnn.model["conv_args"]
     emb_size = Bertggnn.model["emb_size"]
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    
-    # Select model based on the modeLM argument
-    if args.modeLM:
-        finetune_file = "data/model/graphcodebert_finetune.pt"
-        hugging_path = "data/model/graphcodebert_finetune_hf"
-        model = BertGGCN(gated_graph_conv_args, conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned).to(device)
-        model_test = BertGGCN(gated_graph_conv_args, conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned).to(device)
-    else:
-        model = Devign1(gated_graph_conv_args, device).to(device)
-        model_test = Devign1(gated_graph_conv_args, device).to(device)
+
+    # Chọn GPU rảnh nhất
+    gpu_id, gpus_info = get_free_gpu()
+    print("Tình trạng tất cả GPU hiện tại:")
+    for g in gpus_info:
+        print(f"GPU {g['id']}: total={g['total']} MB, used={g['used']} MB, free={g['free']} MB")
+
+    print("\nChọn GPU có nhiều VRAM trống nhất:", gpu_id)
+
+    device = torch.device(f"cuda:{gpu_id}" if torch.cuda.is_available() else "cpu")
+    print("Torch device =", device)
 
     # Only export features and exit
     if args.export_features:
         os.makedirs(os.path.dirname(args.feature_out), exist_ok=True)
-        feature_model = Devign1Feature(gated_graph_conv_args, device).to(device)
+        if args.modeLM:
+            finetune_file = "data/model/graphcodebert_finetune.pt"
+            hugging_path = "data/model/graphcodebert_finetune_hf"
+            print("Bert finetuned:", args.bert_finetuned)
+            feature_model = BertGGCNFeature(gated_graph_conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned).to(device)
+        else:
+            feature_model = Devign1Feature(gated_graph_conv_args, device).to(device)
 
         # Load trained Devign1 weights into feature extractor (strict=False to ignore classifier)
         state = torch.load(args.path, map_location=device)
@@ -173,6 +213,16 @@ if __name__ == '__main__':
         raise SystemExit(0)
 
     if args.train:
+        # Select model based on the modeLM argument
+        if args.modeLM:
+            finetune_file = "data/model/graphcodebert_finetune.pt"
+            hugging_path = "data/model/graphcodebert_finetune_hf"
+            model = BertGGCN(gated_graph_conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned).to(device)
+            model_test = BertGGCN(gated_graph_conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned).to(device)
+        else:
+            model = Devign1(gated_graph_conv_args, device).to(device)
+            model_test = Devign1(gated_graph_conv_args, device).to(device)        
+        
         optimizer = torch.optim.AdamW(
             model.parameters(), 
             lr=Bertggnn.learning_rate, 
@@ -193,10 +243,8 @@ if __name__ == '__main__':
         #     losses.append(loss)
         #     if f1 > best_f1:
         #         best_f1 = f1
-        #         torch.save(model.state_dict(), PATH)
-        #     if loss < best_loss:
-        #         best_loss = loss
         #         early_stopping = 0
+        #         torch.save(model.state_dict(), PATH)
         #     else:
         #         early_stopping += 1
         #         print(f"Early stopping: {early_stopping}")
@@ -208,7 +256,9 @@ if __name__ == '__main__':
         # plot_validation_loss(losses, 'workspace/validation_loss.png') 
 
         # Load best model and test
-        model_test.load_state_dict(torch.load(PATH))
+        state = torch.load(PATH, map_location=device)
+        model_test.load_state_dict(state)
+        
         print("Testing full")
         test(model_test, device, test_loader, 'workspace/')
         print("Testing short")

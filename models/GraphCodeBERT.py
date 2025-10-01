@@ -3,9 +3,9 @@ import torch.nn as nn
 from transformers import AutoModel
 
 class GraphCodeBertClassifier(nn.Module):
-    def __init__(self, model_name: str = 'microsoft/graphcodebert-base', num_classes: int = 2):
+    def __init__(self, model_name: str = 'microsoft/graphcodebert-base', num_classes: int = 2, device=None):
         super(GraphCodeBertClassifier, self).__init__()
-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.device = device
         self.backbone = AutoModel.from_pretrained(model_name).to(self.device)
         hidden_size = self.backbone.config.hidden_size
         self.dropout = nn.Dropout(0.1)

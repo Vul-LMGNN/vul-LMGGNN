@@ -42,8 +42,10 @@
     "process" : {
         "epochs" : 150,
         "patience" : 10,    
-        "batch_size" : 64,
+        "batch_size" : 128,
         "dataset_ratio" : 0.2,
-        "shuffle" : true
+        "shuffle" : true,
+        "seed" : 42,
+        "model_chose" : "devign1"
     }
 }

@@ -11,3 +11,4 @@ __pycache__/
 
 workspace/
 data/split/splits_reveal.json
+data/

@@ -26,7 +26,7 @@ def test(model, device, test_loader, figure_save_path = '', threshold: float = 0
     y_probs = []
 
     for batch_idx, batch in enumerate(test_loader):
-        batch.to(device)
+        batch = batch.to(device)
         with torch.no_grad():
             y_ = model(batch)
 

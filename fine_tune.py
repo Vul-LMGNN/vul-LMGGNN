@@ -1,4 +1,6 @@
 import os
+import random
+import subprocess
 import numpy as np
 import torch
 import torch as th
@@ -15,11 +17,7 @@ from utils.data.input import train_val_test_split, load_split_datasets
 
 torch.manual_seed(2020)
 
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-cpu = th.device('cpu')
-gpu = th.device('cuda:0')
-
-def encode_input(text, tokenizer, max_length: int = 512):
+def encode_input(text, tokenizer, max_length: int = 128):
     input = tokenizer(text, max_length=max_length, truncation=True, padding='max_length', return_tensors='pt')
     return input.input_ids, input.attention_mask
 
@@ -132,11 +130,53 @@ def test(model, device, test_loader, figure_save_path: str = ''):
         test_loss, accuracy * 100, precision * 100, recall * 100, f1 * 100))
 
     return accuracy, precision, recall, f1
+
+def set_seed(seed: int = 42):
+    random.seed(seed)  # Python random
+    np.random.seed(seed)  # NumPy random
+    torch.manual_seed(seed)  # PyTorch CPU
+    torch.cuda.manual_seed(seed)  # PyTorch GPU
+    torch.cuda.manual_seed_all(seed)  # nếu dùng multi-GPU
+
+    # Đảm bảo kết quả tái lập (nhưng có thể chậm hơn một chút)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
     
+
+def get_all_gpus_info():
+    result = subprocess.run(
+        ["nvidia-smi", "--query-gpu=index,memory.total,memory.used,memory.free",
+         "--format=csv,noheader,nounits"],
+        stdout=subprocess.PIPE, text=True
+    )
+    gpus = []
+    for line in result.stdout.strip().split("\n"):
+        parts = line.split(",")
+        # Bỏ khoảng trắng dư thừa và convert
+        idx, total, used, free = [int(p.strip()) for p in parts]
+        gpus.append({"id": idx, "total": total, "used": used, "free": free})
+    return gpus
+
+def get_free_gpu():
+    gpus = get_all_gpus_info()
+    best_gpu = max(gpus, key=lambda x: x["free"])
+    return best_gpu["id"], gpus
 
 if  __name__ == '__main__':
     PATHS = configs.Paths()
     context = configs.Process()
+    
+    set_seed(context.seed)
+    print(f"Random seed set to: {context.seed}")
+    
+    # Chọn GPU rảnh nhất
+    gpu_id, gpus_info = get_free_gpu()
+    print("Tình trạng tất cả GPU hiện tại:")
+    for g in gpus_info:
+        print(f"GPU {g['id']}: total={g['total']} MB, used={g['used']} MB, free={g['free']} MB")
+    print("\nChọn GPU có nhiều VRAM trống nhất:", gpu_id)
+    device = torch.device(f"cuda:{gpu_id}" if torch.cuda.is_available() else "cpu")
+    print("Torch device =", device)
 
     input_df = loads(PATHS.input)
     print(f"Total samples: {len(input_df)}")
@@ -199,23 +239,23 @@ if  __name__ == '__main__':
     optimizer = torch.optim.AdamW(model.parameters(), lr=2e-5, weight_decay=1e-4)
 
     NUM_EPOCHS = 10
-    SAVE_PREFIX = 'GraphCodeBERT_finetune_'
+    SAVE_PREFIX = PATHS.model + 'GraphCodeBERT_finetune_' + str(context.seed) + '_'
     best_f1 = -1.0
     best_epoch = -1
 
-    print(f"Starting training for {NUM_EPOCHS} epochs with batch_size={batch_size}...")
-    for epoch in range(1, NUM_EPOCHS + 1):
-        train(model, device, train_loader, optimizer, epoch)
-        acc, precision, recall, f1 = val(model, device, val_loader)
-        model_name = SAVE_PREFIX + f'epoch_{epoch}.pth'
-        torch.save(model.state_dict(), model_name)
-        if f1 > best_f1:
-            best_f1 = f1
-            best_epoch = epoch
-            torch.save(model.state_dict(), SAVE_PREFIX + 'best.pth')
-        print("acc is: {:.4f}\n".format(acc))
+    # print(f"Starting training for {NUM_EPOCHS} epochs with batch_size={batch_size}...")
+    # for epoch in range(1, NUM_EPOCHS + 1):
+    #     train(model, device, train_loader, optimizer, epoch)
+    #     acc, precision, recall, f1 = val(model, device, val_loader)
+    #     model_name = SAVE_PREFIX + f'epoch_{epoch}.pt'
+    #     torch.save(model.state_dict(), model_name)
+    #     if f1 > best_f1:
+    #         best_f1 = f1
+    #         best_epoch = epoch
+    #         torch.save(model.state_dict(), SAVE_PREFIX + 'best.pt')
+    #     print("acc is: {:.4f}\n".format(acc))
 
     print(f"Training completed. Testing best model from epoch {best_epoch} (F1={best_f1:.4f})...")
     model_test = GraphCodeBertClassifier().to(device)
-    model_test.load_state_dict(torch.load(SAVE_PREFIX + 'best.pth'))
+    model_test.load_state_dict(torch.load(SAVE_PREFIX + 'best.pt', map_location=device))
     test(model_test, device, test_loader)
