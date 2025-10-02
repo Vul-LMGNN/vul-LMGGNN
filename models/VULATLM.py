@@ -14,6 +14,7 @@ import torch
 import torch.nn as nn
 from torch_geometric.nn import global_mean_pool
 from torch_geometric.nn.conv import GatedGraphConv
+from torch_geometric.utils import to_dense_batch
 from transformers import AutoModel, RobertaModel
 
 from utils.data.helper import convert_pt_to_hf
@@ -152,6 +153,17 @@ class VULATLM(nn.Module):
         self.norm_gnn = nn.LayerNorm(d_model).to(device)
         self.dropout_gnn = nn.Dropout(dropout).to(device)
         
+        # FFN for GNN branch (Transformer-style)
+        d_ff = 4 * d_model  # Standard: 4x expansion
+        self.ffn_gnn = nn.Sequential(
+            nn.Linear(d_model, d_ff),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(d_ff, d_model),
+            nn.Dropout(dropout)
+        ).to(device)
+        self.norm_gnn_ffn = nn.LayerNorm(d_model).to(device)
+        
         # Direction 2: BERT → GNN (BERT queries GNN for structural info)
         self.bert_q_proj = nn.Linear(bert_dim, d_model).to(device)
         self.gnn_k_proj = nn.Linear(gnn_dim, d_model).to(device)
@@ -166,6 +178,16 @@ class VULATLM(nn.Module):
         
         self.norm_bert = nn.LayerNorm(d_model).to(device)
         self.dropout_bert = nn.Dropout(dropout).to(device)
+        
+        # FFN for BERT branch (Transformer-style)
+        self.ffn_bert = nn.Sequential(
+            nn.Linear(d_model, d_ff),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(d_ff, d_model),
+            nn.Dropout(dropout)
+        ).to(device)
+        self.norm_bert_ffn = nn.LayerNorm(d_model).to(device)
         
         # ============================================================
         # Section 4: Fusion & Classification
@@ -236,11 +258,16 @@ class VULATLM(nn.Module):
             data.ddg_edge_index
         ], dim=1)
         
+        # GNN forward pass
         x_gnn_input = self.in_proj_gnn(x_in)
-        x_gnn = self.ggnn(x_gnn_input, edge_index)
-        gnn_feat = global_mean_pool(x_gnn, data.batch)  # [B, gnn_dim]
+        x_gnn = self.ggnn(x_gnn_input, edge_index)  # [num_nodes_total, gnn_dim]
         
-        # BERT Branch: Extract semantic features
+        # Pack GNN nodes into dense batch format (with padding)
+        gnn_embeds, gnn_mask = to_dense_batch(x_gnn, data.batch)  
+        # gnn_embeds: [B, max_num_nodes, gnn_dim]
+        # gnn_mask: [B, max_num_nodes] - True for real nodes, False for padding
+        
+        # BERT Branch: Extract semantic features (FULL SEQUENCE, not just CLS)
         input_ids = data.input_ids.to(self.device)
         attention_mask = data.attention_mask.to(self.device)
         
@@ -249,55 +276,82 @@ class VULATLM(nn.Module):
             attention_mask=attention_mask,
             return_dict=True
         )
-        bert_feat = bert_outputs.last_hidden_state[:, 0, :]  # CLS token [B, bert_dim]
+        bert_embeds = bert_outputs.last_hidden_state  # [B, seq_len, bert_dim]
+        # attention_mask: [B, seq_len] - already available, 1 for real tokens, 0 for padding
         
         # ============================================================
         # Phase 2: Cross-Attention
         # ============================================================
+
+        # ─────────────────────────────────────────────────────────
+        # Cross-Attention 1: Graph attend to Text
+        # ─────────────────────────────────────────────────────────
+        # Query: EACH node in graph [B, num_nodes, d_model]
+        # Key/Value: EACH token in text [B, seq_len, d_model]
+        # Result: Graph enriched with semantic text info
         
-        # Prepare for attention (add sequence dimension)
-        gnn_feat_seq = gnn_feat.unsqueeze(1)    # [B, 1, gnn_dim]
-        bert_feat_seq = bert_feat.unsqueeze(1)  # [B, 1, bert_dim]
+        gnn_q = self.gnn_q_proj(gnn_embeds)     # [B, num_nodes, d_model]
+        bert_k = self.bert_k_proj(bert_embeds)  # [B, seq_len, d_model]
+        bert_v = self.bert_v_proj(bert_embeds)  # [B, seq_len, d_model]
         
-        # Cross-Attention 1: GNN attend to BERT
-        # GNN asks: "What semantic information does BERT have that's relevant to me?"
-        gnn_q = self.gnn_q_proj(gnn_feat_seq)     # Query from GNN
-        bert_k = self.bert_k_proj(bert_feat_seq)  # Key from BERT
-        bert_v = self.bert_v_proj(bert_feat_seq)  # Value from BERT
-        
+        # Sub-layer 1: Cross-Attention (Pre-LN)
         gnn_enhanced_attn, gnn_attn_weights = self.gnn_enhancer(
-            query=gnn_q,
-            key=bert_k,
-            value=bert_v
+            query=self.norm_gnn(gnn_q),
+            key=self.norm_bert(bert_k),
+            value=self.norm_bert(bert_v),
+            key_padding_mask=~attention_mask.bool()  # Mask out padding tokens (True = ignore)
         )
+        gnn_enhanced = gnn_q + self.dropout_gnn(gnn_enhanced_attn)  # [B, num_nodes, d_model]
         
-        # Residual connection + Layer Norm + Dropout
-        gnn_enhanced = self.norm_gnn(gnn_q + self.dropout_gnn(gnn_enhanced_attn))
+        # Sub-layer 2: Feed-Forward Network (Pre-LN)
+        gnn_ffn_out = self.ffn_gnn(self.norm_gnn_ffn(gnn_enhanced))
+        gnn_enhanced = gnn_enhanced + gnn_ffn_out  # [B, num_nodes, d_model]
         
-        # Cross-Attention 2: BERT attend to GNN
-        # BERT asks: "What structural information does GNN have that's relevant to me?"
-        bert_q = self.bert_q_proj(bert_feat_seq)  # Query from BERT
-        gnn_k = self.gnn_k_proj(gnn_feat_seq)     # Key from GNN
-        gnn_v = self.gnn_v_proj(gnn_feat_seq)     # Value from GNN
+        # ─────────────────────────────────────────────────────────
+        # Cross-Attention 2: Text attend to Graph
+        # ─────────────────────────────────────────────────────────
+        # Query: EACH token in text [B, seq_len, d_model]
+        # Key/Value: EACH node in graph [B, num_nodes, d_model]
+        # Result: Text enriched with graph structure info
         
+        bert_q = self.bert_q_proj(bert_embeds)  # [B, seq_len, d_model]
+        gnn_k = self.gnn_k_proj(gnn_embeds)     # [B, num_nodes, d_model]
+        gnn_v = self.gnn_v_proj(gnn_embeds)     # [B, num_nodes, d_model]
+        
+        # Sub-layer 1: Cross-Attention (Pre-LN)
         bert_enhanced_attn, bert_attn_weights = self.bert_enhancer(
-            query=bert_q,
-            key=gnn_k,
-            value=gnn_v
+            query=self.norm_bert(bert_q),
+            key=self.norm_gnn(gnn_k),
+            value=self.norm_gnn(gnn_v),
+            key_padding_mask=~gnn_mask  # Mask out padding nodes (True = ignore)
         )
+        bert_enhanced = bert_q + self.dropout_bert(bert_enhanced_attn)  # [B, seq_len, d_model]
         
-        # Residual connection + Layer Norm + Dropout
-        bert_enhanced = self.norm_bert(bert_q + self.dropout_bert(bert_enhanced_attn))
+        # Sub-layer 2: Feed-Forward Network (Pre-LN)
+        bert_ffn_out = self.ffn_bert(self.norm_bert_ffn(bert_enhanced))
+        bert_enhanced = bert_enhanced + bert_ffn_out  # [B, seq_len, d_model]
         
         # ============================================================
-        # Phase 3: Fusion & Classification
+        # Phase 3: Pooling & Fusion
         # ============================================================
         
-        # Remove sequence dimension
-        gnn_final = gnn_enhanced.squeeze(1)   # [B, d_model]
-        bert_final = bert_enhanced.squeeze(1)  # [B, d_model]
+        # Pool BERT: Mean pooling over sequence (ignore padding)
+        # bert_enhanced: [B, seq_len, d_model]
+        # attention_mask: [B, seq_len]
+        bert_mask_expanded = attention_mask.unsqueeze(-1).float()  # [B, seq_len, 1]
+        bert_sum = (bert_enhanced * bert_mask_expanded).sum(dim=1)  # [B, d_model]
+        bert_count = bert_mask_expanded.sum(dim=1).clamp(min=1e-9)  # [B, 1]
+        bert_final = bert_sum / bert_count  # [B, d_model]
         
-        # Concatenate enhanced features (no information loss)
+        # Pool GNN: Mean pooling over nodes (ignore padding)
+        # gnn_enhanced: [B, num_nodes, d_model]
+        # gnn_mask: [B, num_nodes]
+        gnn_mask_expanded = gnn_mask.unsqueeze(-1).float()  # [B, num_nodes, 1]
+        gnn_sum = (gnn_enhanced * gnn_mask_expanded).sum(dim=1)  # [B, d_model]
+        gnn_count = gnn_mask_expanded.sum(dim=1).clamp(min=1e-9)  # [B, 1]
+        gnn_final = gnn_sum / gnn_count  # [B, d_model]
+        
+        # Concatenate pooled features
         fused_feat = torch.cat([gnn_final, bert_final], dim=1)  # [B, d_model * 2]
         
         # Final classification
