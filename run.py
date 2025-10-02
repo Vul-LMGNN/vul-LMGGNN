@@ -10,9 +10,9 @@ import numpy as np
 import random
 
 import configs
-from models.StageGGNN import StageGGNN
 from models.LMGNN import BertGGCN, BertGGCNFeature
 from models.Devign1 import Devign1Feature, Devign1
+from models.VULATLM import VULATLM
 from test import test
 from utils.data.helper import check_split_exists, loads
 from utils.data.input import train_val_test_split, load_split_datasets
@@ -115,16 +115,6 @@ def get_free_gpu():
     best_gpu = max(gpus, key=lambda x: x["free"])
     return best_gpu["id"], gpus
 
-def set_seed(seed: int = 42):
-    random.seed(seed)  # Python random
-    np.random.seed(seed)  # NumPy random
-    torch.manual_seed(seed)  # PyTorch CPU
-    torch.cuda.manual_seed(seed)  # PyTorch GPU
-    torch.cuda.manual_seed_all(seed)  # nếu dùng multi-GPU
-
-    # Đảm bảo kết quả tái lập (nhưng có thể chậm hơn một chút)
-    torch.backends.cudnn.deterministic = True
-    torch.backends.cudnn.benchmark = False
 
 if __name__ == '__main__':
     parser: ArgumentParser = ArgumentParser()
@@ -134,13 +124,12 @@ if __name__ == '__main__':
     parser.add_argument('-t', '--train', action='store_true', help='Specify the mode for Train')
     parser.add_argument('-ef', '--export_features', action='store_true', help='Export graph features (JSONLines) for Reveal')
     parser.add_argument('-fo', '--feature_out', type=str, default='workspace/GGNNinput_graph_ggnn.jsonlines', help='Output JSONLines file path')
+    parser.add_argument('--use_vulatlm', action='store_true', help='Use VULATLM model (cross-attention)')
     args = parser.parse_args()
 
     context = configs.Process()
     split_dir = PATHS.split
     input_dataset = loads(PATHS.input)
-    
-    set_seed(args.seed)
     
     if check_split_exists(split_dir):
         train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = load_split_datasets(split_dir, input_dataset)
@@ -172,8 +161,8 @@ if __name__ == '__main__':
     if args.export_features:
         os.makedirs(os.path.dirname(args.feature_out), exist_ok=True)
         if args.modeLM:
-            finetune_file = "data/model/graphcodebert_finetune.pt"
-            hugging_path = "data/model/graphcodebert_finetune_hf"
+            finetune_file = Bertggnn.finetune_file
+            hugging_path = Bertggnn.hugging_path
             print("Bert finetuned:", args.bert_finetuned)
             feature_model = BertGGCNFeature(gated_graph_conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned).to(device)
         else:
@@ -213,13 +202,48 @@ if __name__ == '__main__':
         raise SystemExit(0)
 
     if args.train:
-        # Select model based on the modeLM argument
-        if args.modeLM:
-            finetune_file = "data/model/graphcodebert_finetune.pt"
-            hugging_path = "data/model/graphcodebert_finetune_hf"
+        # Select model based on the modeLM and use_vulatlm arguments
+        if args.use_vulatlm:
+            # Use VULATLM model (cross-attention architecture)
+            finetune_file = Bertggnn.finetune_file
+            hugging_path = Bertggnn.hugging_path
+            d_model = Bertggnn.model["d_model"]
+            nhead = Bertggnn.model["nhead"]
+            dropout = Bertggnn.model["dropout"]
+            
+            model = VULATLM(
+                gated_graph_conv_args=gated_graph_conv_args,
+                emb_size=emb_size,
+                device=device,
+                d_model=d_model,
+                nhead=nhead,
+                hugging_path=hugging_path,
+                finetune_file=finetune_file,
+                bert_finetuned=args.bert_finetuned,
+                dropout=dropout
+            ).to(device)
+            
+            model_test = VULATLM(
+                gated_graph_conv_args=gated_graph_conv_args,
+                emb_size=emb_size,
+                device=device,
+                d_model=d_model,
+                nhead=nhead,
+                hugging_path=hugging_path,
+                finetune_file=finetune_file,
+                bert_finetuned=args.bert_finetuned,
+                dropout=dropout
+            ).to(device)
+            
+        elif args.modeLM:
+            # Use BertGGCN model (simple fusion)
+            finetune_file = Bertggnn.finetune_file
+            hugging_path = Bertggnn.hugging_path
+            
             model = BertGGCN(gated_graph_conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned).to(device)
             model_test = BertGGCN(gated_graph_conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned).to(device)
         else:
+            # Use Devign1 model (GNN only)
             model = Devign1(gated_graph_conv_args, device).to(device)
             model_test = Devign1(gated_graph_conv_args, device).to(device)        
         
@@ -237,23 +261,30 @@ if __name__ == '__main__':
         early_stopping = 0
         patience = 10
 
-        # for epoch in range(1, NUM_EPOCHS + 1):
-        #     train(model, device, train_loader, optimizer, epoch)
-        #     loss, acc, precision, recall, f1 = validate(model, device, val_loader, epoch)
-        #     losses.append(loss)
-        #     if f1 > best_f1:
-        #         best_f1 = f1
-        #         early_stopping = 0
-        #         torch.save(model.state_dict(), PATH)
-        #     else:
-        #         early_stopping += 1
-        #         print(f"Early stopping: {early_stopping}")
-        #         if early_stopping >= patience:
-        #             print("Early stopping")
-        #             break
-        #     print()
-        # print(f"Training finished. Best F1: {best_f1:.4f}")
-        # plot_validation_loss(losses, 'workspace/validation_loss.png') 
+        print(f"\nStarting training for {NUM_EPOCHS} epochs...")
+        print(f"Model will be saved to: {PATH}\n")
+
+        for epoch in range(1, NUM_EPOCHS + 1):
+            train(model, device, train_loader, optimizer, epoch)
+            loss, acc, precision, recall, f1 = validate(model, device, val_loader, epoch)
+            losses.append(loss)
+            
+            if f1 > best_f1:
+                best_f1 = f1
+                early_stopping = 0
+                torch.save(model.state_dict(), PATH)
+                print(f"✓ New best F1: {best_f1:.4f} - Model saved!")
+            else:
+                early_stopping += 1
+                print(f"Early stopping counter: {early_stopping}/{patience}")
+                
+            if early_stopping >= patience:
+                print(f"\n⚠ Early stopping triggered at epoch {epoch}")
+                break
+            print()
+            
+        print(f"\nTraining finished! Best F1: {best_f1:.4f}")
+        plot_validation_loss(losses, 'workspace/validation_loss.png')
 
         # Load best model and test
         state = torch.load(PATH, map_location=device)

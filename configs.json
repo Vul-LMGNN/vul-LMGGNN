@@ -3,15 +3,14 @@
         "learning_rate" : 1e-4,
         "weight_decay" : 1.3e-6,
         "loss_lambda" : 1.3e-6,
+        "finetune_file": "data/model/graphcodebert_finetune.pt",
+        "hugging_path": "data/model/graphcodebert_finetune_hf",
         "model": {
             "gated_graph_conv_args": {"out_channels" : 256, "num_layers" : 3, "aggr" : "add", "bias": true},
-            "conv_args": {
-                "conv1d_1" : {"in_channels": 205, "out_channels": 50, "kernel_size": 3, "padding" : 1},
-                "conv1d_2" : {"in_channels": 50, "out_channels": 20, "kernel_size": 1, "padding" : 1},
-                "maxpool1d_1" : {"kernel_size" : 3, "stride" : 2},
-                "maxpool1d_2" : {"kernel_size" : 2, "stride" : 2}
-            },
             "emb_size" : 769,
+            "d_model" : 512,
+            "nhead" : 8,
+            "dropout" : 0.5,
             "compressed_dim" : 256
         }
     },
@@ -44,8 +43,6 @@
         "patience" : 10,    
         "batch_size" : 128,
         "dataset_ratio" : 0.2,
-        "shuffle" : true,
-        "seed" : 42,
-        "model_chose" : "devign1"
+        "shuffle" : true
     }
 }

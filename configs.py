@@ -146,5 +146,13 @@ class BertGGNN(Config):
         return self.get_property('loss_lambda')
 
     @property
+    def finetune_file(self):
+        return self.get_property('finetune_file')
+
+    @property
+    def hugging_path(self):
+        return self.get_property('hugging_path')
+
+    @property
     def model(self):
         return self.get_property('model')
