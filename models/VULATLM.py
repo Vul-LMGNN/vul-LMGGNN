@@ -219,7 +219,7 @@ class VULATLM(nn.Module):
         """Count total trainable parameters"""
         return sum(p.numel() for p in self.parameters() if p.requires_grad)
     
-    def forward(self, data, return_attention_weights=False):
+    def forward(self, data):
         """
         Forward pass with cross-attention fusion
         
@@ -230,19 +230,20 @@ class VULATLM(nn.Module):
                 - input_ids: BERT input token ids [batch_size, seq_len]
                 - attention_mask: BERT attention mask [batch_size, seq_len]
                 - batch: Batch assignment for nodes [num_nodes]
-            
-            return_attention_weights (bool): If True, also return attention weights
         
         Returns:
             pred: Binary predictions [batch_size, 1] in range (0, 1)
-            attention_weights (optional): Dict with 'gnn_to_bert' and 'bert_to_gnn' weights
         
         Forward Pass Flow:
             1. Extract GNN features from graph
             2. Extract BERT features from text
-            3. Cross-attention: GNN ↔ BERT
+            3. Cross-attention: GNN ↔ BERT (with FFN layers)
             4. Fuse enhanced features
             5. Classification
+        
+        Note:
+            Attention weights are not computed (need_weights=False) to save GPU memory.
+            Set need_weights=True in attention calls if you need them for visualization.
         """
         
         # ============================================================
@@ -295,11 +296,12 @@ class VULATLM(nn.Module):
         bert_v = self.bert_v_proj(bert_embeds)  # [B, seq_len, d_model]
         
         # Sub-layer 1: Cross-Attention (Pre-LN)
-        gnn_enhanced_attn, gnn_attn_weights = self.gnn_enhancer(
+        gnn_enhanced_attn, _ = self.gnn_enhancer(
             query=self.norm_gnn(gnn_q),
             key=self.norm_bert(bert_k),
             value=self.norm_bert(bert_v),
-            key_padding_mask=~attention_mask.bool()  # Mask out padding tokens (True = ignore)
+            key_padding_mask=~attention_mask.bool(),  # Mask out padding tokens (True = ignore)
+            need_weights=False  # Don't compute attention weights to save memory
         )
         gnn_enhanced = gnn_q + self.dropout_gnn(gnn_enhanced_attn)  # [B, num_nodes, d_model]
         
@@ -319,11 +321,12 @@ class VULATLM(nn.Module):
         gnn_v = self.gnn_v_proj(gnn_embeds)     # [B, num_nodes, d_model]
         
         # Sub-layer 1: Cross-Attention (Pre-LN)
-        bert_enhanced_attn, bert_attn_weights = self.bert_enhancer(
+        bert_enhanced_attn, _ = self.bert_enhancer(
             query=self.norm_bert(bert_q),
             key=self.norm_gnn(gnn_k),
             value=self.norm_gnn(gnn_v),
-            key_padding_mask=~gnn_mask  # Mask out padding nodes (True = ignore)
+            key_padding_mask=~gnn_mask,  # Mask out padding nodes (True = ignore)
+            need_weights=False  # Don't compute attention weights to save memory
         )
         bert_enhanced = bert_q + self.dropout_bert(bert_enhanced_attn)  # [B, seq_len, d_model]
         
@@ -361,11 +364,8 @@ class VULATLM(nn.Module):
         # Clamp to avoid numerical issues
         pred = pred.clamp(1e-7, 1 - 1e-7)
         
-        if return_attention_weights:
-            return pred, {
-                'gnn_to_bert': gnn_attn_weights,
-                'bert_to_gnn': bert_attn_weights
-            }
+        # Note: Attention weights are not computed (need_weights=False) to save memory
+        # If you need attention weights for visualization, set need_weights=True above
         
         return pred
     
