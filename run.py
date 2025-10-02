@@ -45,8 +45,8 @@ def train(model, device, train_loader, optimizer, epoch):
 
         y_pred = model(batch)
         optimizer.zero_grad()
-        batch.y = batch.y.squeeze().float()
-        loss = F.binary_cross_entropy(y_pred.squeeze(-1), batch.y)
+        batch.y = batch.y.view(-1).float()  # Always 1D, works for batch_size=1
+        loss = F.binary_cross_entropy(y_pred.view(-1), batch.y)
         loss.backward()
         optimizer.step()
 
@@ -76,11 +76,11 @@ def validate(model, device, test_loader, epoch):
         with torch.no_grad():
             y_ = model(batch)                # batch.func is a list of strings, not a tensor
 
-        batch.y = batch.y.squeeze().float()
+        batch.y = batch.y.view(-1).float()  # Always 1D, works for batch_size=1
         # BCE on probabilities
-        test_loss += F.binary_cross_entropy(y_.squeeze(-1), batch.y).item()
-        probs = y_.squeeze(-1)
-        pred = (probs > 0.5).long()
+        y_pred_probs = y_.view(-1)  # Always 1D
+        test_loss += F.binary_cross_entropy(y_pred_probs, batch.y).item()
+        pred = (y_pred_probs > 0.5).long()
         y_true.extend(batch.y.cpu().numpy())
         y_pred.extend(pred.cpu().numpy())
         progress_bar.set_postfix({"loss": f"{test_loss:.4f}"})
@@ -191,7 +191,7 @@ if __name__ == '__main__':
                     feats = feature_model(batch)  # [B, D]
                     
                 feats_cpu = feats.detach().cpu().numpy()
-                targets_cpu = batch.y.squeeze().long().detach().cpu().numpy()
+                targets_cpu = batch.y.view(-1).long().detach().cpu().numpy()  # Always 1D
                 func_list = batch.func
 
                 for i in range(feats_cpu.shape[0]):
