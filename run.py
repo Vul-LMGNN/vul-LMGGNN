@@ -143,7 +143,6 @@ if __name__ == '__main__':
 
     Bertggnn = configs.BertGGNN()
     gated_graph_conv_args = Bertggnn.model["gated_graph_conv_args"]
-    conv_args = Bertggnn.model["conv_args"]
     emb_size = Bertggnn.model["emb_size"]
 
     # Chọn GPU rảnh nhất
