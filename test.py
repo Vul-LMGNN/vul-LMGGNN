@@ -30,11 +30,11 @@ def test(model, device, test_loader, figure_save_path = '', threshold: float = 0
         with torch.no_grad():
             y_ = model(batch)
 
-        batch.y = batch.y.squeeze().float()
+        batch.y = batch.y.view(-1).float()
         # BCE on probabilities
-        test_loss += F.binary_cross_entropy(y_.squeeze(-1), batch.y).item()
+        test_loss += F.binary_cross_entropy(y_.view(-1), batch.y).item()
 
-        probs = y_.squeeze(-1)
+        probs = y_.view(-1)
         pred = (probs > 0.5).long()
         y_true.extend(batch.y.cpu().numpy())
         y_pred.extend(pred.cpu().numpy())
