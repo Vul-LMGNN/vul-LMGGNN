@@ -41,7 +41,7 @@
     "process" : {
         "epochs" : 150,
         "patience" : 10,    
-        "batch_size" : 128,
+        "batch_size" : 33,
         "dataset_ratio" : 0.2,
         "shuffle" : true
     }

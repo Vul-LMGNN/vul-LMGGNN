@@ -7,6 +7,8 @@
 #SBATCH --mem-per-gpu=40GB
 #SBATCH --time=72:00:00
 
+129,804,033
+
 nvidia-smi --query-gpu=index,memory.total,memory.used,memory.free --format=csv,noheader,nounits
 
 eval "$(conda shell.bash hook)"
