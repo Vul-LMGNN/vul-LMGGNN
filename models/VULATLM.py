@@ -30,6 +30,7 @@ class VULATLM(nn.Module):
         self.device = device
         self.d_model = d_model
         self.nhead = nhead
+        self.fusion_k = 0.6
 
         gnn_dim = gated_graph_conv_args["out_channels"]
         
@@ -102,6 +103,8 @@ class VULATLM(nn.Module):
         ).to(device)
         self.norm_bert_ffn = nn.LayerNorm(d_model).to(device)
         
+        # Heads for fusion options
+        # 1) MLP fusion on concatenated features
         self.fusion_classifier = nn.Sequential(
             nn.Linear(d_model * 2, d_model),
             nn.LayerNorm(d_model),
@@ -119,6 +122,10 @@ class VULATLM(nn.Module):
             
             nn.Linear(128, 1)
         ).to(device)
+
+        # 2) Weighted-sum fusion heads (independent scalar logits per modality)
+        self.head_ggnn = nn.Linear(d_model, 1).to(device)
+        self.head_bert = nn.Linear(d_model, 1).to(device)
         
         print(f"[VULATLM] Model initialized successfully!")
         print(f"[VULATLM] Total parameters: {self.count_parameters():,}")
@@ -197,15 +204,13 @@ class VULATLM(nn.Module):
         gnn_final = gnn_sum / gnn_count
         
         # Fusion
-        fused_feat = torch.cat([gnn_final, bert_final], dim=1)
-        
-        # Classification
-        logit = self.fusion_classifier(fused_feat)
-        pred = torch.sigmoid(logit)
-        pred = pred.clamp(1e-7, 1 - 1e-7)
-        
-        return pred
-    
+        gnn_logit = self.head_ggnn(gnn_final)   # [B, 1]
+        bert_logit = self.head_bert(bert_final) # [B, 1]
+        gnn_prob = torch.sigmoid(gnn_logit)
+        bert_prob = torch.sigmoid(bert_logit)
+        pred = gnn_prob * self.fusion_k + bert_prob * (1.0 - self.fusion_k)
+        return pred.clamp(1e-7, 1 - 1e-7)
+
     def save(self, path):
         """Save model checkpoint"""
         os.makedirs(os.path.dirname(path), exist_ok=True)
