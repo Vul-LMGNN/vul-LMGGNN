@@ -49,7 +49,7 @@ def train(model, device, train_loader, optimizer, epoch):
         running_loss += loss.item()
         progress_bar.set_postfix({"loss": f"{running_loss:.6f}"})
 
-def val(model, device, test_loader, figure_save_path: str = ''):
+def val(model, device, test_loader, figure_save_path: str = 'workspace/figure'):
     model.eval()
     test_loss = 0.0
     y_true = []
@@ -84,7 +84,7 @@ def val(model, device, test_loader, figure_save_path: str = ''):
 
     return accuracy, precision, recall, f1
 
-def test(model, device, test_loader, figure_save_path: str = ''):
+def test(model, device, test_loader, figure_save_path: str = 'workspace/figure'):
     model.eval()
     test_loss = 0.0
     y_true = []
@@ -130,17 +130,6 @@ def test(model, device, test_loader, figure_save_path: str = ''):
         test_loss, accuracy * 100, precision * 100, recall * 100, f1 * 100))
 
     return accuracy, precision, recall, f1
-
-def set_seed(seed: int = 42):
-    random.seed(seed)  # Python random
-    np.random.seed(seed)  # NumPy random
-    torch.manual_seed(seed)  # PyTorch CPU
-    torch.cuda.manual_seed(seed)  # PyTorch GPU
-    torch.cuda.manual_seed_all(seed)  # nếu dùng multi-GPU
-
-    # Đảm bảo kết quả tái lập (nhưng có thể chậm hơn một chút)
-    torch.backends.cudnn.deterministic = True
-    torch.backends.cudnn.benchmark = False
     
 
 def get_all_gpus_info():
@@ -164,10 +153,8 @@ def get_free_gpu():
 
 if  __name__ == '__main__':
     PATHS = configs.Paths()
+    Bertggnn = configs.BertGGNN()
     context = configs.Process()
-    
-    set_seed(context.seed)
-    print(f"Random seed set to: {context.seed}")
     
     # Chọn GPU rảnh nhất
     gpu_id, gpus_info = get_free_gpu()
@@ -239,7 +226,7 @@ if  __name__ == '__main__':
     optimizer = torch.optim.AdamW(model.parameters(), lr=2e-5, weight_decay=1e-4)
 
     NUM_EPOCHS = 10
-    SAVE_PREFIX = PATHS.model + 'GraphCodeBERT_finetune_' + str(context.seed) + '_'
+    finetune_file = Bertggnn.finetune_file
     best_f1 = -1.0
     best_epoch = -1
 
@@ -248,14 +235,13 @@ if  __name__ == '__main__':
     #     train(model, device, train_loader, optimizer, epoch)
     #     acc, precision, recall, f1 = val(model, device, val_loader)
     #     model_name = SAVE_PREFIX + f'epoch_{epoch}.pt'
-    #     torch.save(model.state_dict(), model_name)
     #     if f1 > best_f1:
     #         best_f1 = f1
     #         best_epoch = epoch
-    #         torch.save(model.state_dict(), SAVE_PREFIX + 'best.pt')
+    #         torch.save(model.state_dict(), finetune_file)
     #     print("acc is: {:.4f}\n".format(acc))
 
     print(f"Training completed. Testing best model from epoch {best_epoch} (F1={best_f1:.4f})...")
     model_test = GraphCodeBertClassifier().to(device)
-    model_test.load_state_dict(torch.load(SAVE_PREFIX + 'best.pt', map_location=device))
+    model_test.load_state_dict(torch.load(finetune_file, map_location=device))
     test(model_test, device, test_loader)

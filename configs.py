@@ -121,10 +121,6 @@ class Process(Config):
         return self.get_property('shuffle')
     
     @property
-    def seed(self):
-        return self.get_property('seed')
-    
-    @property
     def model_chose(self):
         return self.get_property('model_chose')
 
