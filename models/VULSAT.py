@@ -56,13 +56,6 @@ class VULSAT(nn.Module):
         self.gnn_proj = nn.Linear(gnn_dim, d_model).to(device)
         self.bert_proj = nn.Linear(bert_dim, d_model).to(device)
         
-        self.fusion_mlp = nn.Sequential(
-            nn.Linear(d_model, d_model * 2),
-            nn.GELU(),
-            nn.Linear(d_model * 2, d_model),
-            nn.Dropout(dropout)
-        ).to(device)
-        
         self.self_attn = nn.MultiheadAttention(
             embed_dim=d_model,
             num_heads=nhead,
@@ -79,7 +72,6 @@ class VULSAT(nn.Module):
             nn.Dropout(dropout)
         ).to(device)
         
-        self.norm_fusion = nn.LayerNorm(d_model).to(device)
         self.norm_attn = nn.LayerNorm(d_model).to(device)
         self.norm_ffn = nn.LayerNorm(d_model).to(device)
         
@@ -127,10 +119,6 @@ class VULSAT(nn.Module):
         
         combined_sequence = torch.cat([gnn_projected, bert_projected], dim=1)
         combined_mask = torch.cat([gnn_mask, attention_mask.bool()], dim=1)
-
-        fused_input = self.norm_fusion(combined_sequence)
-        fused_by_mlp = self.fusion_mlp(fused_input)
-        combined_sequence = combined_sequence + fused_by_mlp
 
         attn_input = self.norm_attn(combined_sequence)
         attn_output, _ = self.self_attn(
