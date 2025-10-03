@@ -37,9 +37,9 @@ class VULATLM(nn.Module):
         self.ggnn = GatedGraphConv(**gated_graph_conv_args).to(device)
         
         # Load BERT model
-        if hugging_path and not os.path.exists(hugging_path) and finetune_file:
-            print(f"[VULATLM] Converting checkpoint to HuggingFace format...")
-            convert_pt_to_hf(finetune_file, hugging_path)
+        # if hugging_path and not os.path.exists(hugging_path) and finetune_file:
+        #     print(f"[VULATLM] Converting checkpoint to HuggingFace format...")
+        #     convert_pt_to_hf(finetune_file, hugging_path)
         
         # if bert_finetuned and hugging_path:
         #     print(f"[VULATLM] Loading fine-tuned BERT from: {finetune_file}")
@@ -101,9 +101,10 @@ class VULATLM(nn.Module):
         # Extract structural features
         x_gnn_input = self.in_proj_gnn(x_in)
         x_gnn = self.ggnn(x_gnn_input, edge_index)
-        gnn_embeds, gnn_mask = to_dense_batch(x_gnn, data.batch)
+        # Graph-level pooling (more stable than masked mean over dense batch)
+        graph_representation = global_mean_pool(x_gnn, data.batch)
         
-        # Extract semantic features
+        # (Optional) Extract semantic features - not used in this simplified path
         # input_ids, attention_mask = encode_input(data.func, self.tokenizer, self.device)
         # bert_outputs = self.bert_model(
         #     input_ids=input_ids,
@@ -112,26 +113,9 @@ class VULATLM(nn.Module):
         # )
         # bert_embeds = bert_outputs.last_hidden_state
 
-        # Cross-attention: GNN → BERT
-        gnn_q = self.gnn_q_proj(gnn_embeds)
-        # bert_k = self.bert_k_proj(bert_embeds)
-        # bert_v = self.bert_v_proj(bert_embeds)
-        
-        # gnn_enhanced_attn, _ = self.gnn_enhancer(
-        #     query=self.norm_gnn_q(gnn_q),
-        #     key=self.norm_bert_kv(bert_k),
-        #     value=self.norm_bert_kv(bert_v),
-        #     key_padding_mask=~attention_mask.bool(),
-        #     need_weights=False
-        # )
-        # Normalize both branches separately before adding
-        gnn_enhanced = self.norm_gnn_q_res(gnn_q)
-
-        # Pooling: GNN only
-        gnn_mask_expanded = gnn_mask.unsqueeze(-1).float()
-        gnn_sum = (gnn_enhanced * gnn_mask_expanded).sum(dim=1)
-        gnn_count = gnn_mask_expanded.sum(dim=1).clamp(min=1e-9)
-        gnn_final = gnn_sum / gnn_count
+        # Project after pooling (stabilizes training)
+        gnn_q = self.gnn_q_proj(graph_representation)
+        gnn_final = self.norm_gnn_q_res(gnn_q)
         
         # Classification: GNN only
         gnn_logit = self.classifier_gnn(gnn_final)
