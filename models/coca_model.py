@@ -59,11 +59,15 @@ class CocaExplanation:
 
 
 class CocaExplainer:
-    def __init__(self, epochs: int, lr: float, patience: int = 50, min_delta: float = 1e-5):
+    def __init__(self, epochs: int, lr: float, patience: int = 50, min_delta: float = 1e-5, 
+                 gam: float = 0.1, lam: float = 2.0, alp: float = 0.7):
         self.epochs = epochs
         self.lr = lr
         self.patience = patience
         self.min_delta = min_delta
+        self.gam = gam  
+        self.lam = lam  
+        self.alp = alp  
 
     def __call__(self, model, x, edge_index, target, **kwargs):
         device = x.device
@@ -80,7 +84,11 @@ class CocaExplainer:
         return CocaExplanation(edge_mask=final_edge_mask.cpu())
 
     def _train(self, explainer_model, data):
-        optimizer = optim.Adam([explainer_model.adj_mask], lr=self.lr)
+        optimizer = optim.AdamW([explainer_model.adj_mask], lr=self.lr, weight_decay=1e-4)
+        
+        scheduler = optim.lr_scheduler.ReduceLROnPlateau(
+            optimizer, mode='min', factor=0.5, patience=20, min_lr=1e-6
+        )
         
         # Freeze base_model
         for param in explainer_model.base_model.parameters():
@@ -107,17 +115,22 @@ class CocaExplainer:
             
             loss, l1_norm, bpr1_loss, bpr2_loss = explainer_model.loss(
                 pred1, pred2, factual_edge_weight, original_prediction,
-                gam=0.0, lam=1.0, alp=0.5
+                gam=self.gam, lam=self.lam, alp=self.alp
             )
 
             loss.backward()
+            
+            torch.nn.utils.clip_grad_norm_([explainer_model.adj_mask], max_norm=1.0)
+            
             optimizer.step()
+            scheduler.step(loss.item())
             
             progress_bar.set_postfix({
                 'loss': f'{loss.item():.4f}',
                 'L1': f'{l1_norm.item():.2f}',
                 'BPR1': f'{bpr1_loss.item():.3f}',
-                'BPR2': f'{bpr2_loss.item():.3f}'
+                'BPR2': f'{bpr2_loss.item():.3f}',
+                'lr': f'{optimizer.param_groups[0]["lr"]:.6f}'
             })
 
             if loss.item() < best_loss - self.min_delta:

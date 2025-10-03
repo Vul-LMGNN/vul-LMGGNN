@@ -35,8 +35,11 @@ if __name__ == "__main__":
     model_wrapper = Devign1Wrapper(model_origin)
     
     explainer = CocaExplainer(
-        epochs=1000,
-        lr=0.01
+    epochs=1200,
+    lr=0.01,
+    gam=0.1,
+    lam=1.0,
+    alp=0.5,
     )
 
     num_samples = 2000
