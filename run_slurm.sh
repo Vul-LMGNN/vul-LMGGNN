@@ -18,9 +18,9 @@ echo "GPU Slurm cấp cho job này là (theo Slurm mapping): $CUDA_VISIBLE_DEVIC
 echo "Thông tin tiến trình GPU hiện tại:"
 nvidia-smi
 
-nohup python -u run.py -t -m -p "data/model/collab-old.pt" --seed 42 > collab-old.log 2>&1 &
+nohup python -u run.py -t -p "data/model/devign1.pt" > output.log 2>&1 &
 nohup python -u run.py -t --use_vulatlm -bf -p data/model/vulatlm.pt > vulatlm-fine-tuned.log 2>&1 &
-nohup python -u run.py --export_features -m -p "data/model/collab-not-fine-tune2.pt" --seed 42 > collab-export-not-ft.log 2>&1 &
+nohup python -u run.py --export_features -m -p "data/model/collab-not-fine-tune2.pt" > collab-export-not-ft.log 2>&1 &
 nohup python -u fine_tune.py > gcp-fine-tune-seed-42.log 2>&1 &
 
 ps -ef | grep run.py

@@ -263,27 +263,27 @@ if __name__ == '__main__':
         print(f"\nStarting training for {NUM_EPOCHS} epochs...")
         print(f"Model will be saved to: {PATH}\n")
 
-        for epoch in range(1, NUM_EPOCHS + 1):
-            train(model, device, train_loader, optimizer, epoch)
-            loss, acc, precision, recall, f1 = validate(model, device, val_loader, epoch)
-            losses.append(loss)
+        # for epoch in range(1, NUM_EPOCHS + 1):
+        #     train(model, device, train_loader, optimizer, epoch)
+        #     loss, acc, precision, recall, f1 = validate(model, device, val_loader, epoch)
+        #     losses.append(loss)
             
-            if f1 > best_f1:
-                best_f1 = f1
-                early_stopping = 0
-                torch.save(model.state_dict(), PATH)
-                print(f"✓ New best F1: {best_f1:.4f} - Model saved!")
-            else:
-                early_stopping += 1
-                print(f"Early stopping counter: {early_stopping}/{patience}")
+        #     if f1 > best_f1:
+        #         best_f1 = f1
+        #         early_stopping = 0
+        #         torch.save(model.state_dict(), PATH)
+        #         print(f"✓ New best F1: {best_f1:.4f} - Model saved!")
+        #     else:
+        #         early_stopping += 1
+        #         print(f"Early stopping counter: {early_stopping}/{patience}")
                 
-            if early_stopping >= patience:
-                print(f"\n⚠ Early stopping triggered at epoch {epoch}")
-                break
-            print()
+        #     if early_stopping >= patience:
+        #         print(f"\n⚠ Early stopping triggered at epoch {epoch}")
+        #         break
+        #     print()
             
-        print(f"\nTraining finished! Best F1: {best_f1:.4f}")
-        plot_validation_loss(losses, 'workspace/validation_loss.png')
+        # print(f"\nTraining finished! Best F1: {best_f1:.4f}")
+        # plot_validation_loss(losses, 'workspace/validation_loss.png')
 
         # Load best model and test
         state = torch.load(PATH, map_location=device)

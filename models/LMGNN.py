@@ -9,7 +9,6 @@ from transformers import RobertaTokenizer, RobertaModel
 
 from models.Devign1 import Devign1
 from models.StageGGNN import StageGGNN
-from models.layers import encode_input
 from utils.data.helper import convert_pt_to_hf
 
 
@@ -23,7 +22,7 @@ class BertGGCN(nn.Module):
         self.device = device
         
         if not os.path.exists(hugging_path):
-            self.convert_pt_to_hf(finetune_file, hugging_path)
+            convert_pt_to_hf(finetune_file, hugging_path)
             
         if bert_finetuned:
             self.bert_model = AutoModel.from_pretrained(hugging_path).to(device)
