@@ -106,21 +106,10 @@ class VULATLM(nn.Module):
         # Heads for fusion options
         # 1) MLP fusion on concatenated features
         self.fusion_classifier = nn.Sequential(
-            nn.Linear(d_model * 2, d_model),
-            nn.LayerNorm(d_model),
+            nn.Linear(d_model * 2, d_model // 2),
             nn.ReLU(),
             nn.Dropout(dropout),
-            
-            nn.Linear(d_model, d_model // 2),
-            nn.LayerNorm(d_model // 2),
-            nn.ReLU(),
-            nn.Dropout(dropout),
-            
-            nn.Linear(d_model // 2, 128),
-            nn.ReLU(),
-            nn.Dropout(dropout),
-            
-            nn.Linear(128, 1)
+            nn.Linear(d_model // 2, 1)
         ).to(device)
 
         # 2) Weighted-sum fusion heads (independent scalar logits per modality)
