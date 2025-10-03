@@ -13,6 +13,7 @@ import configs
 from models.LMGNN import BertGGCN, BertGGCNFeature
 from models.Devign1 import Devign1Feature, Devign1
 from models.VULATLM import VULATLM
+from models.VULSAT import VULSAT
 from test import test
 from utils.data.helper import check_split_exists, loads
 from utils.data.input import train_val_test_split, load_split_datasets
@@ -210,7 +211,7 @@ if __name__ == '__main__':
             nhead = Bertggnn.model["nhead"]
             dropout = Bertggnn.model["dropout"]
             
-            model = VULATLM(
+            model = VULSAT(
                 gated_graph_conv_args=gated_graph_conv_args,
                 emb_size=emb_size,
                 device=device,
@@ -222,7 +223,7 @@ if __name__ == '__main__':
                 dropout=dropout
             ).to(device)
             
-            model_test = VULATLM(
+            model_test = VULSAT(
                 gated_graph_conv_args=gated_graph_conv_args,
                 emb_size=emb_size,
                 device=device,
