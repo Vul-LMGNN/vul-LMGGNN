@@ -123,6 +123,8 @@ class VULATLM(nn.Module):
             key_padding_mask=~attention_mask.bool(),
             need_weights=False
         )
+        # print("gnn_enhanced_attn: mean =", gnn_enhanced_attn.mean().item(), "std =", gnn_enhanced_attn.std().item())
+        # print("gnn_q: mean =", gnn_q.mean().item(), "std =", gnn_q.std().item())
         # Normalize both branches separately before adding
         gnn_enhanced = self.norm_gnn_q_res(gnn_q) + self.dropout_gnn(self.norm_gnn_attn_res(gnn_enhanced_attn))
 
