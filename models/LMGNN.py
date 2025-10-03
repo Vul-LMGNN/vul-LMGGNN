@@ -21,6 +21,7 @@ class BertGGCN(nn.Module):
         self.in_proj = nn.Linear(emb_size, gated_graph_conv_args["out_channels"]).to(device)
         self.ggnn = GatedGraphConv(**gated_graph_conv_args).to(device)
         self.device = device
+        self.d_model = 512
         
         if not os.path.exists(hugging_path):
             convert_pt_to_hf(finetune_file, hugging_path)
@@ -34,15 +35,18 @@ class BertGGCN(nn.Module):
 
         gnn_dim = gated_graph_conv_args["out_channels"]
         bert_dim = self.bert_model.config.hidden_size
-        fused_dim = gnn_dim + bert_dim
+        
+        # Project both to same dimension
+        self.gnn_proj = nn.Linear(gnn_dim, self.d_model).to(device)
+        self.bert_proj = nn.Linear(bert_dim, self.d_model).to(device)
         
         # Single classifier for fused features
         self.classifier = nn.Sequential(
-            nn.Linear(fused_dim, fused_dim // 2),
-            nn.LayerNorm(fused_dim // 2),
+            nn.Linear(self.d_model, self.d_model // 2),
+            nn.LayerNorm(self.d_model // 2),
             nn.ReLU(),
             nn.Dropout(0.3),
-            nn.Linear(fused_dim // 2, 128),
+            nn.Linear(self.d_model // 2, 128),
             nn.ReLU(),
             nn.Dropout(0.3),
             nn.Linear(128, 1)
@@ -57,21 +61,23 @@ class BertGGCN(nn.Module):
         x_gnn_input = self.in_proj(x_in)
         x_gnn = self.ggnn(x_gnn_input, edge_index)
         gnn_embeds, gnn_mask = to_dense_batch(x_gnn, data.batch)  # [B, N_gnn, gnn_dim]
+        gnn_projected = self.gnn_proj(gnn_embeds)  # [B, N_gnn, d_model]
         
         # BERT embeddings
         input_ids, attention_mask = encode_input(data.func, self.tokenizer, self.device)
         bert_outputs = self.bert_model(input_ids=input_ids, attention_mask=attention_mask, return_dict=True)
         bert_embeds = bert_outputs.last_hidden_state  # [B, N_bert, bert_dim]
+        bert_projected = self.bert_proj(bert_embeds)  # [B, N_bert, d_model]
         
         # Concatenate GNN and BERT embeddings
-        combined_sequence = torch.cat([gnn_embeds, bert_embeds], dim=1)  # [B, N_gnn+N_bert, gnn_dim+bert_dim]
+        combined_sequence = torch.cat([gnn_projected, bert_projected], dim=1)  # [B, N_gnn+N_bert, d_model]
         combined_mask = torch.cat([gnn_mask, attention_mask.bool()], dim=1)  # [B, N_gnn+N_bert]
         
         # Pooling over combined sequence
         mask_expanded = combined_mask.unsqueeze(-1).float()
         sequence_sum = (combined_sequence * mask_expanded).sum(dim=1)
         mask_count = mask_expanded.sum(dim=1).clamp(min=1e-9)
-        fused_vector = sequence_sum / mask_count  # [B, gnn_dim+bert_dim]
+        fused_vector = sequence_sum / mask_count  # [B, d_model]
         
         # Classification
         logit = self.classifier(fused_vector)
