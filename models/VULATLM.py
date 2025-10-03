@@ -108,8 +108,8 @@ class VULATLM(nn.Module):
             nn.Linear(256, 1)
         ).to(device)
         
-        # # Learnable fusion weight
-        # self.alpha = nn.Parameter(torch.tensor(0.6))
+        # Learnable fusion weight
+        self.alpha = nn.Parameter(torch.tensor(0.6))
         
         print(f"[VULATLM] Model initialized successfully!")
         print(f"[VULATLM] Total parameters: {self.count_parameters():,}")
@@ -153,6 +153,8 @@ class VULATLM(nn.Module):
             key_padding_mask=~attention_mask.bool(),
             need_weights=False
         )
+        # print("gnn_enhanced_attn: mean =", gnn_enhanced_attn.mean().item(), "std =", gnn_enhanced_attn.std().item())
+        # print("gnn_q: mean =", gnn_q.mean().item(), "std =", gnn_q.std().item())
         # Normalize both branches separately before adding
         gnn_enhanced = self.norm_gnn_q_res(gnn_q) + self.dropout_gnn(self.norm_gnn_attn_res(gnn_enhanced_attn))
 
@@ -168,6 +170,8 @@ class VULATLM(nn.Module):
             key_padding_mask=~gnn_mask,
             need_weights=False
         )
+        # print("bert_enhanced_attn: mean =", bert_enhanced_attn.mean().item(), "std =", bert_enhanced_attn.std().item())
+        # print("bert_q: mean =", bert_q.mean().item(), "std =", bert_q.std().item())
         # Normalize both branches separately before adding
         bert_enhanced = self.norm_bert_q_res(bert_q) + self.dropout_bert(self.norm_bert_attn_res(bert_enhanced_attn))
 

@@ -49,6 +49,13 @@ def train(model, device, train_loader, optimizer, epoch):
         batch.y = batch.y.view(-1).float()  # Always 1D, works for batch_size=1
         loss = F.binary_cross_entropy_with_logits(y_pred.view(-1), batch.y)
         loss.backward()
+
+        print("--- Gradient Check ---")
+        print(f"GNN classifier grad: {model.classifier_gnn[0].weight.grad.mean().item() if model.classifier_gnn[0].weight.grad is not None else 'None'}")
+        print(f"BERT classifier grad: {model.classifier_bert[0].weight.grad.mean().item() if model.classifier_bert[0].weight.grad is not None else 'None'}")
+        print(f"BERT last layer grad: {model.bert_model.encoder.layer[-1].output.dense.weight.grad.mean().item() if model.bert_model.encoder.layer[-1].output.dense.weight.grad is not None else 'None'}")
+        print("--------------------")
+        
         optimizer.step()
 
         train_loss += loss.item()
@@ -212,7 +219,7 @@ if __name__ == '__main__':
             nhead = Bertggnn.model["nhead"]
             dropout = Bertggnn.model["dropout"]
             
-            model = VULSAT(
+            model = VULATLM(
                 gated_graph_conv_args=gated_graph_conv_args,
                 emb_size=emb_size,
                 device=device,
@@ -224,7 +231,7 @@ if __name__ == '__main__':
                 dropout=dropout
             ).to(device)
             
-            model_test = VULSAT(
+            model_test = VULATLM(
                 gated_graph_conv_args=gated_graph_conv_args,
                 emb_size=emb_size,
                 device=device,
