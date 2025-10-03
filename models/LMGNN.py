@@ -42,6 +42,10 @@ class BertGGCN(nn.Module):
         self.gnn_proj = nn.Linear(gnn_dim, self.d_model).to(device)
         self.bert_proj = nn.Linear(bert_dim, self.d_model).to(device)
         
+        # Normalization layers
+        self.norm_gnn = nn.LayerNorm(self.d_model).to(device)
+        self.norm_bert = nn.LayerNorm(self.d_model).to(device)
+        
         # Single classifier for fused features
         self.classifier = nn.Sequential(
             nn.Linear(self.d_model * 2, self.d_model),
@@ -84,7 +88,10 @@ class BertGGCN(nn.Module):
         bert_final_vector = bert_sum / bert_count
 
         # 3. Fuse sau khi đã có hai bản tóm tắt công bằng
-        fused_vector = torch.cat([gnn_final_vector, bert_final_vector], dim=1)
+        norm_gnn_final = self.norm_gnn(gnn_final_vector)
+        norm_bert_final = self.norm_bert(bert_final_vector)
+        
+        fused_vector = torch.cat([norm_gnn_final, norm_bert_final], dim=1)
         
         # 4. Phân loại
         logit = self.classifier(fused_vector)

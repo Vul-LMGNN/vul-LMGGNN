@@ -54,7 +54,7 @@ class VULATLM(nn.Module):
         print(f"[VULATLM] BERT initialized: {bert_dim} dims")
         print(f"[VULATLM] Cross-Attention: d_model={d_model}, nhead={nhead}")
         
-        # Direction 1: GNN → BERT
+        # # Direction 1: GNN → BERT
         self.gnn_q_proj = nn.Linear(gnn_dim, d_model).to(device)
         self.bert_k_proj = nn.Linear(bert_dim, d_model).to(device)
         self.bert_v_proj = nn.Linear(bert_dim, d_model).to(device)
@@ -130,7 +130,7 @@ class VULATLM(nn.Module):
         x_gnn = self.ggnn(x_in, edge_index)
         gnn_embeds, gnn_mask = to_dense_batch(x_gnn, data.batch)
         
-        # Extract semantic features
+        # (Optional) Extract semantic features - not used in this simplified path
         input_ids, attention_mask = encode_input(data.func, self.tokenizer, self.device)
         bert_outputs = self.bert_model(
             input_ids=input_ids,
