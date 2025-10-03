@@ -42,11 +42,11 @@ class BertGGCN(nn.Module):
         
         # Single classifier for fused features
         self.classifier = nn.Sequential(
-            nn.Linear(self.d_model, self.d_model // 2),
-            nn.LayerNorm(self.d_model // 2),
+            nn.Linear(self.d_model * 2, self.d_model),
+            nn.LayerNorm(self.d_model),
             nn.ReLU(),
             nn.Dropout(0.3),
-            nn.Linear(self.d_model // 2, 128),
+            nn.Linear(self.d_model, 128),
             nn.ReLU(),
             nn.Dropout(0.3),
             nn.Linear(128, 1)
@@ -69,17 +69,22 @@ class BertGGCN(nn.Module):
         bert_embeds = bert_outputs.last_hidden_state  # [B, N_bert, bert_dim]
         bert_projected = self.bert_proj(bert_embeds)  # [B, N_bert, d_model]
         
-        # Concatenate GNN and BERT embeddings
-        combined_sequence = torch.cat([gnn_projected, bert_projected], dim=1)  # [B, N_gnn+N_bert, d_model]
-        combined_mask = torch.cat([gnn_mask, attention_mask.bool()], dim=1)  # [B, N_gnn+N_bert]
+        # 1. Pooling riêng cho GNN
+        gnn_mask_expanded = gnn_mask.unsqueeze(-1).float()
+        gnn_sum = (gnn_projected * gnn_mask_expanded).sum(dim=1)
+        gnn_count = gnn_mask_expanded.sum(dim=1).clamp(min=1e-9)
+        gnn_final_vector = gnn_sum / gnn_count
+
+        # 2. Pooling riêng cho BERT
+        bert_mask_expanded = attention_mask.unsqueeze(-1).float()
+        bert_sum = (bert_projected * bert_mask_expanded).sum(dim=1)
+        bert_count = bert_mask_expanded.sum(dim=1).clamp(min=1e-9)
+        bert_final_vector = bert_sum / bert_count
+
+        # 3. Fuse sau khi đã có hai bản tóm tắt công bằng
+        fused_vector = torch.cat([gnn_final_vector, bert_final_vector], dim=1)
         
-        # Pooling over combined sequence
-        mask_expanded = combined_mask.unsqueeze(-1).float()
-        sequence_sum = (combined_sequence * mask_expanded).sum(dim=1)
-        mask_count = mask_expanded.sum(dim=1).clamp(min=1e-9)
-        fused_vector = sequence_sum / mask_count  # [B, d_model]
-        
-        # Classification
+        # 4. Phân loại
         logit = self.classifier(fused_vector)
         pred = torch.sigmoid(logit)
         return pred.clamp(1e-7, 1 - 1e-7)
