@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 import configs
 from models.Devign1 import Devign1, Devign1Wrapper
-from torch_geometric.explain import GNNExplainer, ExplainerConfig, ModelConfig
+from models.coca_model import CocaExplainer
 from utils.data.helper import loads, check_split_exists
 from utils.data.input import load_split_datasets, train_val_test_split
 
@@ -34,26 +34,13 @@ if __name__ == "__main__":
     
     model_wrapper = Devign1Wrapper(model_origin)
     
-    explainer_config = ExplainerConfig(
-        explanation_type="model",
-        edge_mask_type="object"
-    )
-
-    model_config = ModelConfig(
-        mode="binary_classification",
-        task_level="graph",
-        return_type="raw"
-    )
-
-    explainer = GNNExplainer(
+    explainer = CocaExplainer(
         epochs=1000,
         lr=0.01
     )
 
-    explainer.connect(explainer_config, model_config)
-
     num_samples = 2000
-    print(f"--- Chạy GNNExplainer trên {num_samples} functions ---")
+    print(f"--- Chạy CocaExplainer trên {num_samples} functions ---")
 
     with open("data/raw/function.json", 'r') as f:
         raw_funcs_data = json.load(f)
