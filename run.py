@@ -26,17 +26,6 @@ DEVICE = FILES.get_device()
 
 
 def train(model, device, train_loader, optimizer, epoch):
-    """
-    Trains the model using the provided data.
-
-    :param model: The model to be trained.
-    :param device: The device to perform training on (e.g., 'cpu' or 'cuda').
-    :param train_loader: The data loader containing the training data.
-    :param optimizer: The optimizer used for training.
-    :param epoch: The current epoch number.
-    :return: None
-    """
-    
     train_loss = 0.0
 
     model.train()
@@ -57,15 +46,8 @@ def train(model, device, train_loader, optimizer, epoch):
     train_loss /= len(train_loader)
     print(f"Training Epoch {epoch} finished. Loss: {train_loss:.6f}")
 
-def validate(model, device, test_loader, epoch):
-    """
-    Validates the model using the provided test data.
 
-    :param model: The model to be validated.
-    :param device: The device to perform validation on (e.g., 'cpu' or 'cuda').
-    :param test_loader: The data loader containing the test data.
-    :return: Tuple containing accuracy, precision, recall, and F1 score.
-    """
+def validate(model, device, test_loader, epoch):
     model.eval()
     test_loss = 0.0
     y_true = []
@@ -97,6 +79,7 @@ def validate(model, device, test_loader, epoch):
 
     return test_loss, accuracy, precision, recall, f1
 
+
 def get_all_gpus_info():
     result = subprocess.run(
         ["nvidia-smi", "--query-gpu=index,memory.total,memory.used,memory.free",
@@ -110,6 +93,7 @@ def get_all_gpus_info():
         idx, total, used, free = [int(p.strip()) for p in parts]
         gpus.append({"id": idx, "total": total, "used": used, "free": free})
     return gpus
+
 
 def get_free_gpu():
     gpus = get_all_gpus_info()
@@ -211,7 +195,7 @@ if __name__ == '__main__':
             nhead = Bertggnn.model["nhead"]
             dropout = Bertggnn.model["dropout"]
             
-            model = VULSAT(
+            model = VULATLM(
                 gated_graph_conv_args=gated_graph_conv_args,
                 emb_size=emb_size,
                 device=device,
@@ -223,7 +207,7 @@ if __name__ == '__main__':
                 dropout=dropout
             ).to(device)
             
-            model_test = VULSAT(
+            model_test = VULATLM(
                 gated_graph_conv_args=gated_graph_conv_args,
                 emb_size=emb_size,
                 device=device,

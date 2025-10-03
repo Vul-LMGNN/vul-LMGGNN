@@ -30,12 +30,10 @@ class VULATLM(nn.Module):
         self.device = device
         self.d_model = d_model
         self.nhead = nhead
-        self.fusion_k = 0.6
+        self.fusion_k = 0.5
 
         gnn_dim = gated_graph_conv_args["out_channels"]
         
-        self.in_proj_gnn = nn.Linear(emb_size, gnn_dim).to(device)
-        self.norm_cross_attn = nn.LayerNorm(d_model).to(device)
         self.ggnn = GatedGraphConv(**gated_graph_conv_args).to(device)
         
         # Load BERT model
@@ -68,6 +66,11 @@ class VULATLM(nn.Module):
             batch_first=True
         ).to(device)
         
+        # LayerNorm for GNN branch
+        self.norm_gnn_q = nn.LayerNorm(d_model).to(device)
+        self.norm_bert_kv = nn.LayerNorm(d_model).to(device)
+        self.norm_gnn_q_res = nn.LayerNorm(d_model).to(device)  
+        self.norm_gnn_attn_res = nn.LayerNorm(d_model).to(device)  
         self.dropout_gnn = nn.Dropout(dropout).to(device)
         
         # Direction 2: BERT → GNN
@@ -82,26 +85,30 @@ class VULATLM(nn.Module):
             batch_first=True
         ).to(device)
         
+        # LayerNorm for BERT branch
+        self.norm_bert_q = nn.LayerNorm(d_model).to(device)
+        self.norm_gnn_kv = nn.LayerNorm(d_model).to(device)
+        self.norm_bert_q_res = nn.LayerNorm(d_model).to(device) 
+        self.norm_bert_attn_res = nn.LayerNorm(d_model).to(device)  
         self.dropout_bert = nn.Dropout(dropout).to(device)
         
-        # MLP fusion on concatenated features
-        self.fusion_classifier = nn.Sequential(
-            nn.Linear(d_model * 2, d_model),
-            nn.LayerNorm(d_model),
+        # Simple classifiers for each branch
+        self.classifier_gnn = nn.Sequential(
+            nn.Linear(d_model, 256), 
             nn.ReLU(),
-            nn.Dropout(dropout),
-            
-            nn.Linear(d_model, d_model // 2),
-            nn.LayerNorm(d_model // 2),
-            nn.ReLU(),
-            nn.Dropout(dropout),
-            
-            nn.Linear(d_model // 2, 128),
-            nn.ReLU(),
-            nn.Dropout(dropout),
-            
-            nn.Linear(128, 1)
+            nn.Dropout(0.5),
+            nn.Linear(256, 1)
         ).to(device)
+        
+        self.classifier_bert = nn.Sequential(
+            nn.Linear(d_model, 256),
+            nn.ReLU(),
+            nn.Dropout(0.5) ,
+            nn.Linear(256, 1)
+        ).to(device)
+        
+        # # Learnable fusion weight
+        # self.alpha = nn.Parameter(torch.tensor(0.6))
         
         print(f"[VULATLM] Model initialized successfully!")
         print(f"[VULATLM] Total parameters: {self.count_parameters():,}")
@@ -120,8 +127,7 @@ class VULATLM(nn.Module):
         ], dim=1)
         
         # Extract structural features
-        x_gnn_input = self.in_proj_gnn(x_in)
-        x_gnn = self.ggnn(x_gnn_input, edge_index)
+        x_gnn = self.ggnn(x_in, edge_index)
         gnn_embeds, gnn_mask = to_dense_batch(x_gnn, data.batch)
         
         # Extract semantic features
@@ -139,13 +145,14 @@ class VULATLM(nn.Module):
         bert_v = self.bert_v_proj(bert_embeds)
         
         gnn_enhanced_attn, _ = self.gnn_enhancer(
-            query=self.norm_cross_attn(gnn_q),
-            key=self.norm_cross_attn(bert_k),
-            value=self.norm_cross_attn(bert_v),
+            query=self.norm_gnn_q(gnn_q),
+            key=self.norm_bert_kv(bert_k),
+            value=self.norm_bert_kv(bert_v),
             key_padding_mask=~attention_mask.bool(),
             need_weights=False
         )
-        gnn_enhanced = gnn_q + self.dropout_gnn(gnn_enhanced_attn)
+        # Normalize both branches separately before adding
+        gnn_enhanced = self.norm_gnn_q_res(gnn_q) + self.dropout_gnn(self.norm_gnn_attn_res(gnn_enhanced_attn))
 
         # Cross-attention: BERT → GNN
         bert_q = self.bert_q_proj(bert_embeds)
@@ -153,33 +160,37 @@ class VULATLM(nn.Module):
         gnn_v = self.gnn_v_proj(gnn_embeds)
         
         bert_enhanced_attn, _ = self.bert_enhancer(
-            query=self.norm_cross_attn(bert_q),
-            key=self.norm_cross_attn(gnn_k),
-            value=self.norm_cross_attn(gnn_v),
+            query=self.norm_bert_q(bert_q),
+            key=self.norm_gnn_kv(gnn_k),
+            value=self.norm_gnn_kv(gnn_v),
             key_padding_mask=~gnn_mask,
             need_weights=False
         )
-        bert_enhanced = bert_q + self.dropout_bert(bert_enhanced_attn)
+        # Normalize both branches separately before adding
+        bert_enhanced = self.norm_bert_q_res(bert_q) + self.dropout_bert(self.norm_bert_attn_res(bert_enhanced_attn))
 
-        # Pooling: BERT
-        bert_mask_expanded = attention_mask.unsqueeze(-1).float()
-        bert_sum = (bert_enhanced * bert_mask_expanded).sum(dim=1)
-        bert_count = bert_mask_expanded.sum(dim=1).clamp(min=1e-9)
-        bert_final = bert_sum / bert_count
-        
         # Pooling: GNN
         gnn_mask_expanded = gnn_mask.unsqueeze(-1).float()
         gnn_sum = (gnn_enhanced * gnn_mask_expanded).sum(dim=1)
         gnn_count = gnn_mask_expanded.sum(dim=1).clamp(min=1e-9)
         gnn_final = gnn_sum / gnn_count
         
-        # Fusion
-        fused_feat = torch.cat([gnn_final, bert_final], dim=1)
+        # Pooling: BERT
+        bert_mask_expanded = attention_mask.unsqueeze(-1).float()
+        bert_sum = (bert_enhanced * bert_mask_expanded).sum(dim=1)
+        bert_count = bert_mask_expanded.sum(dim=1).clamp(min=1e-9)
+        bert_final = bert_sum / bert_count
         
-        # Classification
-        logit = self.fusion_classifier(fused_feat)
-        pred = torch.sigmoid(logit)
-
+        # Classification for each branch
+        gnn_logit = self.classifier_gnn(gnn_final)
+        bert_logit = self.classifier_bert(bert_final)
+        
+        # Fusion with learnable weight
+        gnn_prob = torch.sigmoid(gnn_logit)
+        bert_prob = torch.sigmoid(bert_logit)
+        # alpha = torch.sigmoid(self.alpha)
+        
+        pred = self.fusion_k * gnn_prob + (1 - self.fusion_k) * bert_prob
         return pred.clamp(1e-7, 1 - 1e-7)
 
     def save(self, path):
