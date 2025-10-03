@@ -211,7 +211,7 @@ if __name__ == '__main__':
             nhead = Bertggnn.model["nhead"]
             dropout = Bertggnn.model["dropout"]
             
-            model = VULSAT(
+            model = VULATLM(
                 gated_graph_conv_args=gated_graph_conv_args,
                 emb_size=emb_size,
                 device=device,
@@ -223,7 +223,7 @@ if __name__ == '__main__':
                 dropout=dropout
             ).to(device)
             
-            model_test = VULSAT(
+            model_test = VULATLM(
                 gated_graph_conv_args=gated_graph_conv_args,
                 emb_size=emb_size,
                 device=device,
