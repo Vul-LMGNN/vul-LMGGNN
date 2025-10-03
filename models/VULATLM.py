@@ -70,16 +70,6 @@ class VULATLM(nn.Module):
         self.norm_gnn = nn.LayerNorm(d_model).to(device)
         self.dropout_gnn = nn.Dropout(dropout).to(device)
         
-        d_ff = 4 * d_model
-        self.ffn_gnn = nn.Sequential(
-            nn.Linear(d_model, d_ff),
-            nn.GELU(),
-            nn.Dropout(dropout),
-            nn.Linear(d_ff, d_model),
-            nn.Dropout(dropout)
-        ).to(device)
-        self.norm_gnn_ffn = nn.LayerNorm(d_model).to(device)
-        
         # Direction 2: BERT → GNN
         self.bert_q_proj = nn.Linear(bert_dim, d_model).to(device)
         self.gnn_k_proj = nn.Linear(gnn_dim, d_model).to(device)
@@ -94,14 +84,6 @@ class VULATLM(nn.Module):
         
         self.norm_bert = nn.LayerNorm(d_model).to(device)
         self.dropout_bert = nn.Dropout(dropout).to(device)
-        self.ffn_bert = nn.Sequential(
-            nn.Linear(d_model, d_ff),
-            nn.GELU(),
-            nn.Dropout(dropout),
-            nn.Linear(d_ff, d_model),
-            nn.Dropout(dropout)
-        ).to(device)
-        self.norm_bert_ffn = nn.LayerNorm(d_model).to(device)
         
         # Heads for fusion options
         # 1) MLP fusion on concatenated features
@@ -159,9 +141,6 @@ class VULATLM(nn.Module):
             need_weights=False
         )
         gnn_enhanced = gnn_q + self.dropout_gnn(gnn_enhanced_attn)
-        
-        gnn_ffn_out = self.ffn_gnn(self.norm_gnn_ffn(gnn_enhanced))
-        gnn_enhanced = gnn_enhanced + gnn_ffn_out
 
         # Cross-attention: BERT → GNN
         bert_q = self.bert_q_proj(bert_embeds)
@@ -176,9 +155,6 @@ class VULATLM(nn.Module):
             need_weights=False
         )
         bert_enhanced = bert_q + self.dropout_bert(bert_enhanced_attn)
-        
-        bert_ffn_out = self.ffn_bert(self.norm_bert_ffn(bert_enhanced))
-        bert_enhanced = bert_enhanced + bert_ffn_out
 
         # Pooling: BERT
         bert_mask_expanded = attention_mask.unsqueeze(-1).float()
