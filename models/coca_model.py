@@ -36,7 +36,7 @@ class ExplainModelGraphPyG(nn.Module):
         bpr2 = relu(gam + pred2 - 0.5)
         L1 = torch.linalg.norm(factual_edge_weight, ord=1)
         loss = L1 + lam * (alp * bpr1 + (1 - alp) * bpr2)
-        return loss
+        return loss, L1, bpr1, bpr2
 
     def construct_adj_mask(self):
         mask = nn.Parameter(torch.FloatTensor(self.num_nodes, self.num_nodes))
@@ -105,7 +105,7 @@ class CocaExplainer:
             
             pred1, pred2, factual_edge_weight = explainer_model(data)
             
-            loss = explainer_model.loss(
+            loss, l1_norm, bpr1_loss, bpr2_loss = explainer_model.loss(
                 pred1, pred2, factual_edge_weight, original_prediction,
                 gam=0.0, lam=1.0, alp=0.5
             )
@@ -113,7 +113,12 @@ class CocaExplainer:
             loss.backward()
             optimizer.step()
             
-            progress_bar.set_postfix({'loss': f'{loss.item():.4f}'})
+            progress_bar.set_postfix({
+                'loss': f'{loss.item():.4f}',
+                'L1': f'{l1_norm.item():.2f}',
+                'BPR1': f'{bpr1_loss.item():.3f}',
+                'BPR2': f'{bpr2_loss.item():.3f}'
+            })
 
             if loss.item() < best_loss - self.min_delta:
                 best_loss = loss.item()
