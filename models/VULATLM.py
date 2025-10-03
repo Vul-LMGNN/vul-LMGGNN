@@ -69,8 +69,6 @@ class VULATLM(nn.Module):
         # LayerNorm for GNN branch
         self.norm_gnn_q = nn.LayerNorm(d_model).to(device)
         self.norm_bert_kv = nn.LayerNorm(d_model).to(device)
-        self.norm_gnn_q_res = nn.LayerNorm(d_model).to(device)  
-        self.norm_gnn_attn_res = nn.LayerNorm(d_model).to(device)  
         self.dropout_gnn = nn.Dropout(dropout).to(device)
         
         # GNN classifier (only one classifier)
@@ -123,10 +121,8 @@ class VULATLM(nn.Module):
             key_padding_mask=~attention_mask.bool(),
             need_weights=False
         )
-        # print("gnn_enhanced_attn: mean =", gnn_enhanced_attn.mean().item(), "std =", gnn_enhanced_attn.std().item())
-        # print("gnn_q: mean =", gnn_q.mean().item(), "std =", gnn_q.std().item())
         # Normalize both branches separately before adding
-        gnn_enhanced = self.norm_gnn_q_res(gnn_q) + self.dropout_gnn(self.norm_gnn_attn_res(gnn_enhanced_attn))
+        gnn_enhanced = gnn_q + self.dropout_gnn(gnn_enhanced_attn)
 
         # Pooling: GNN only
         gnn_mask_expanded = gnn_mask.unsqueeze(-1).float()
