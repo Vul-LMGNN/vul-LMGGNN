@@ -19,7 +19,7 @@ echo "Thông tin tiến trình GPU hiện tại:"
 nvidia-smi
 
 nohup python -u run.py -t -m -bf -p "data/model/collab.pt" > output.log 2>&1 &
-nohup python -u run.py -t --use_vulatlm -bf -p data/model/vulat.pt > vulat.log 2>&1 &
+nohup python -u run.py -t --use_vulatlm -bf -p data/model/vulat1.pt > vulat1.log 2>&1 &
 nohup python -u run.py --export_features -m -p "data/model/collab-not-fine-tune2.pt" > collab-export-not-ft.log 2>&1 &
 nohup python -u fine_tune.py > gcp-test.log 2>&1 &
 
