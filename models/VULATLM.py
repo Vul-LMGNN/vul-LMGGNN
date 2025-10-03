@@ -4,7 +4,9 @@ import torch.nn as nn
 from torch_geometric.nn import global_mean_pool
 from torch_geometric.nn.conv import GatedGraphConv
 from torch_geometric.utils import to_dense_batch
-from transformers import AutoModel, RobertaModel, AutoTokenizer
+
+from transformers import AutoModel, AutoTokenizer
+from transformers import RobertaTokenizer, RobertaModel
 
 from models.layers import encode_input
 from utils.data.helper import convert_pt_to_hf
@@ -46,7 +48,7 @@ class VULATLM(nn.Module):
         else:
             print("[VULATLM] Loading BERT from: microsoft/codebert-base")
             self.bert_model = RobertaModel.from_pretrained("microsoft/codebert-base").to(device)
-            self.tokenizer = AutoTokenizer.from_pretrained("microsoft/codebert-base")
+            self.tokenizer = RobertaTokenizer.from_pretrained("microsoft/codebert-base")
         
         bert_dim = self.bert_model.config.hidden_size
         print(f"[VULATLM] BERT initialized: {bert_dim} dims")
