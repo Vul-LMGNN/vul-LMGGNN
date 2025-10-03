@@ -33,7 +33,6 @@ class VULSAT(nn.Module):
 
         gnn_dim = gated_graph_conv_args["out_channels"]
         
-        self.in_proj_gnn = nn.Linear(emb_size, gnn_dim).to(device)
         self.ggnn = GatedGraphConv(**gated_graph_conv_args).to(device)
         
         if hugging_path and not os.path.exists(hugging_path) and finetune_file:
@@ -102,8 +101,7 @@ class VULSAT(nn.Module):
             data.ddg_edge_index
         ], dim=1)
         
-        x_gnn_input = self.in_proj_gnn(x_in)
-        x_gnn = self.ggnn(x_gnn_input, edge_index)
+        x_gnn = self.ggnn(x_in, edge_index)
         gnn_embeds, gnn_mask = to_dense_batch(x_gnn, data.batch)
         
         input_ids, attention_mask = encode_input(data.func, self.tokenizer, self.device)

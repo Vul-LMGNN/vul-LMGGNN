@@ -16,7 +16,7 @@ class VULATLM(nn.Module):
     def __init__(
         self,
         gated_graph_conv_args,
-        emb_size,
+        use_cat,
         device,
         d_model=512,
         nhead=8,
@@ -31,6 +31,7 @@ class VULATLM(nn.Module):
         self.d_model = d_model
         self.nhead = nhead
         self.fusion_k = 0.5
+        self.use_cat = use_cat
 
         gnn_dim = gated_graph_conv_args["out_channels"]
         
@@ -71,6 +72,7 @@ class VULATLM(nn.Module):
         self.norm_bert_kv = nn.LayerNorm(d_model).to(device)
         self.norm_gnn_q_res = nn.LayerNorm(d_model).to(device)  
         self.norm_gnn_attn_res = nn.LayerNorm(d_model).to(device)  
+        self.norm_gnn_final = nn.LayerNorm(d_model).to(device)
         self.dropout_gnn = nn.Dropout(dropout).to(device)
         
         # Direction 2: BERT → GNN
@@ -90,26 +92,39 @@ class VULATLM(nn.Module):
         self.norm_gnn_kv = nn.LayerNorm(d_model).to(device)
         self.norm_bert_q_res = nn.LayerNorm(d_model).to(device) 
         self.norm_bert_attn_res = nn.LayerNorm(d_model).to(device)  
+        self.norm_bert_final = nn.LayerNorm(d_model).to(device)
         self.dropout_bert = nn.Dropout(dropout).to(device)
         
-        # Simple classifiers for each branch
-        self.classifier_gnn = nn.Sequential(
-            nn.Linear(d_model, 256), 
-            nn.ReLU(),
-            nn.Dropout(0.5),
-            nn.Linear(256, 1)
-        ).to(device)
-        
-        self.classifier_bert = nn.Sequential(
-            nn.Linear(d_model, 256),
-            nn.ReLU(),
-            nn.Dropout(0.5) ,
-            nn.Linear(256, 1)
-        ).to(device)
+        if self.use_cat:
+            self.classifier = nn.Sequential(
+                nn.Linear(self.d_model * 2, self.d_model),
+                nn.LayerNorm(self.d_model),
+                nn.ReLU(),
+                nn.Dropout(0.3),
+                nn.Linear(self.d_model, 128),
+                nn.ReLU(),
+                nn.Dropout(0.3),
+                nn.Linear(128, 1)
+            ).to(device)
+        else:
+            self.classifier_gnn = nn.Sequential(
+                nn.Linear(d_model, 256), 
+                nn.ReLU(),
+                nn.Dropout(0.5),
+                nn.Linear(256, 1)
+            ).to(device)
+            
+            self.classifier_bert = nn.Sequential(
+                nn.Linear(d_model, 256),
+                nn.ReLU(),
+                nn.Dropout(0.5) ,
+                nn.Linear(256, 1)
+            ).to(device)
         
         # # Learnable fusion weight
         # self.alpha = nn.Parameter(torch.tensor(0.6))
         
+        print(f"[VULATLM] Use concatenation for fusion: {self.use_cat}")
         print(f"[VULATLM] Model initialized successfully!")
         print(f"[VULATLM] Total parameters: {self.count_parameters():,}")
         
@@ -181,17 +196,30 @@ class VULATLM(nn.Module):
         bert_count = bert_mask_expanded.sum(dim=1).clamp(min=1e-9)
         bert_final = bert_sum / bert_count
         
-        # Classification for each branch
-        gnn_logit = self.classifier_gnn(gnn_final)
-        bert_logit = self.classifier_bert(bert_final)
-        
-        # Fusion with learnable weight
-        gnn_prob = torch.sigmoid(gnn_logit)
-        bert_prob = torch.sigmoid(bert_logit)
-        # alpha = torch.sigmoid(self.alpha)
-        
-        pred = self.fusion_k * gnn_prob + (1 - self.fusion_k) * bert_prob
-        return pred.clamp(1e-7, 1 - 1e-7)
+        if self.use_cat:
+            # Normalize final vectors
+            gnn_final = self.norm_gnn_final(gnn_final)
+            bert_final = self.norm_bert_final(bert_final)
+            
+            # Fusion by concatenation
+            fused_vector = torch.cat([gnn_final, bert_final], dim=1)
+            
+            # Classification
+            logit = self.classifier(fused_vector)
+            pred = torch.sigmoid(logit)
+            return pred.clamp(1e-7, 1 - 1e-7)
+        else:
+            # Classification for each branch
+            gnn_logit = self.classifier_gnn(gnn_final)
+            bert_logit = self.classifier_bert(bert_final)
+            
+            # Fusion with learnable weight
+            gnn_prob = torch.sigmoid(gnn_logit)
+            bert_prob = torch.sigmoid(bert_logit)
+            # alpha = torch.sigmoid(self.alpha)
+            
+            pred = self.fusion_k * gnn_prob + (1 - self.fusion_k) * bert_prob
+            return pred.clamp(1e-7, 1 - 1e-7)
 
     def save(self, path):
         """Save model checkpoint"""

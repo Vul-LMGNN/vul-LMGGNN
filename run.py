@@ -110,6 +110,7 @@ if __name__ == '__main__':
     parser.add_argument('-ef', '--export_features', action='store_true', help='Export graph features (JSONLines) for Reveal')
     parser.add_argument('-fo', '--feature_out', type=str, default='workspace/GGNNinput_graph_ggnn.jsonlines', help='Output JSONLines file path')
     parser.add_argument('--use_vulatlm', action='store_true', help='Use VULATLM model (cross-attention)')
+    parser.add_argument('--use_cat', action='store_true', help='Use concatenation for fusion in VULATLM')
     args = parser.parse_args()
 
     context = configs.Process()
@@ -197,7 +198,7 @@ if __name__ == '__main__':
             
             model = VULATLM(
                 gated_graph_conv_args=gated_graph_conv_args,
-                emb_size=emb_size,
+                use_cat=args.use_cat,
                 device=device,
                 d_model=d_model,
                 nhead=nhead,
@@ -209,7 +210,7 @@ if __name__ == '__main__':
             
             model_test = VULATLM(
                 gated_graph_conv_args=gated_graph_conv_args,
-                emb_size=emb_size,
+                use_cat=args.use_cat,
                 device=device,
                 d_model=d_model,
                 nhead=nhead,

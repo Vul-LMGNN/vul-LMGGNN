@@ -40,7 +40,7 @@
     "process" : {
         "epochs" : 150,
         "patience" : 10,    
-        "batch_size" : 64,
+        "batch_size" : 16,
         "dataset_ratio" : 0.2,
         "shuffle" : true
     }
