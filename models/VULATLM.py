@@ -50,14 +50,14 @@ class VULATLM(nn.Module):
         #     self.bert_model = RobertaModel.from_pretrained("microsoft/codebert-base").to(device)
         #     self.tokenizer = RobertaTokenizer.from_pretrained("microsoft/codebert-base")
         
-        bert_dim = self.bert_model.config.hidden_size
-        print(f"[VULATLM] BERT initialized: {bert_dim} dims")
-        print(f"[VULATLM] Cross-Attention: d_model={d_model}, nhead={nhead}")
+        # bert_dim = self.bert_model.config.hidden_size
+        # print(f"[VULATLM] BERT initialized: {bert_dim} dims")
+        # print(f"[VULATLM] Cross-Attention: d_model={d_model}, nhead={nhead}")
         
-        # Direction 1: GNN → BERT
+        # # Direction 1: GNN → BERT
         self.gnn_q_proj = nn.Linear(gnn_dim, d_model).to(device)
-        self.bert_k_proj = nn.Linear(bert_dim, d_model).to(device)
-        self.bert_v_proj = nn.Linear(bert_dim, d_model).to(device)
+        # self.bert_k_proj = nn.Linear(bert_dim, d_model).to(device)
+        # self.bert_v_proj = nn.Linear(bert_dim, d_model).to(device)
         
         self.gnn_enhancer = nn.MultiheadAttention(
             embed_dim=d_model,
@@ -76,10 +76,10 @@ class VULATLM(nn.Module):
         
         # GNN classifier (only one classifier)
         self.classifier_gnn = nn.Sequential(
-            nn.Linear(d_model, 256), 
+            nn.Linear(d_model, 128), 
             nn.ReLU(),
             nn.Dropout(0.5),
-            nn.Linear(256, 1)
+            nn.Linear(128, 1)
         ).to(device)
         
         print(f"[VULATLM] Model initialized successfully!")
