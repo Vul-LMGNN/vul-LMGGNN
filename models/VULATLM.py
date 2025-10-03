@@ -41,14 +41,14 @@ class VULATLM(nn.Module):
             print(f"[VULATLM] Converting checkpoint to HuggingFace format...")
             convert_pt_to_hf(finetune_file, hugging_path)
         
-        if bert_finetuned and hugging_path:
-            print(f"[VULATLM] Loading fine-tuned BERT from: {finetune_file}")
-            self.bert_model = AutoModel.from_pretrained(hugging_path).to(device)
-            self.tokenizer = AutoTokenizer.from_pretrained(hugging_path)
-        else:
-            print("[VULATLM] Loading BERT from: microsoft/codebert-base")
-            self.bert_model = RobertaModel.from_pretrained("microsoft/codebert-base").to(device)
-            self.tokenizer = RobertaTokenizer.from_pretrained("microsoft/codebert-base")
+        # if bert_finetuned and hugging_path:
+        #     print(f"[VULATLM] Loading fine-tuned BERT from: {finetune_file}")
+        #     self.bert_model = AutoModel.from_pretrained(hugging_path).to(device)
+        #     self.tokenizer = AutoTokenizer.from_pretrained(hugging_path)
+        # else:
+        #     print("[VULATLM] Loading BERT from: microsoft/codebert-base")
+        #     self.bert_model = RobertaModel.from_pretrained("microsoft/codebert-base").to(device)
+        #     self.tokenizer = RobertaTokenizer.from_pretrained("microsoft/codebert-base")
         
         bert_dim = self.bert_model.config.hidden_size
         print(f"[VULATLM] BERT initialized: {bert_dim} dims")
@@ -69,6 +69,9 @@ class VULATLM(nn.Module):
         # LayerNorm for GNN branch
         self.norm_gnn_q = nn.LayerNorm(d_model).to(device)
         self.norm_bert_kv = nn.LayerNorm(d_model).to(device)
+        # Separate residual norms (pre/post) for stability
+        self.norm_gnn_q_res = nn.LayerNorm(d_model).to(device)
+        self.norm_gnn_attn_res = nn.LayerNorm(d_model).to(device)
         self.dropout_gnn = nn.Dropout(dropout).to(device)
         
         # GNN classifier (only one classifier)
@@ -101,28 +104,28 @@ class VULATLM(nn.Module):
         gnn_embeds, gnn_mask = to_dense_batch(x_gnn, data.batch)
         
         # Extract semantic features
-        input_ids, attention_mask = encode_input(data.func, self.tokenizer, self.device)
-        bert_outputs = self.bert_model(
-            input_ids=input_ids,
-            attention_mask=attention_mask,
-            return_dict=True
-        )
-        bert_embeds = bert_outputs.last_hidden_state
+        # input_ids, attention_mask = encode_input(data.func, self.tokenizer, self.device)
+        # bert_outputs = self.bert_model(
+        #     input_ids=input_ids,
+        #     attention_mask=attention_mask,
+        #     return_dict=True
+        # )
+        # bert_embeds = bert_outputs.last_hidden_state
 
         # Cross-attention: GNN → BERT
         gnn_q = self.gnn_q_proj(gnn_embeds)
-        bert_k = self.bert_k_proj(bert_embeds)
-        bert_v = self.bert_v_proj(bert_embeds)
+        # bert_k = self.bert_k_proj(bert_embeds)
+        # bert_v = self.bert_v_proj(bert_embeds)
         
-        gnn_enhanced_attn, _ = self.gnn_enhancer(
-            query=self.norm_gnn_q(gnn_q),
-            key=self.norm_bert_kv(bert_k),
-            value=self.norm_bert_kv(bert_v),
-            key_padding_mask=~attention_mask.bool(),
-            need_weights=False
-        )
+        # gnn_enhanced_attn, _ = self.gnn_enhancer(
+        #     query=self.norm_gnn_q(gnn_q),
+        #     key=self.norm_bert_kv(bert_k),
+        #     value=self.norm_bert_kv(bert_v),
+        #     key_padding_mask=~attention_mask.bool(),
+        #     need_weights=False
+        # )
         # Normalize both branches separately before adding
-        gnn_enhanced = gnn_q + self.dropout_gnn(gnn_enhanced_attn)
+        gnn_enhanced = self.norm_gnn_q_res(gnn_q)
 
         # Pooling: GNN only
         gnn_mask_expanded = gnn_mask.unsqueeze(-1).float()
