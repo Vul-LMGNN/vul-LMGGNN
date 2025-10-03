@@ -24,11 +24,11 @@ def init_weights(m):
     if type(m) == nn.Linear or type(m) == nn.Conv1d:
         torch.nn.init.xavier_uniform_(m.weight)
 
-def encode_input(text, tokenizer):
+def encode_input(text, tokenizer, device):
     max_length = 128
     input = tokenizer(text, max_length=max_length, truncation=True, padding='max_length', return_tensors='pt')
 #     print(input.keys())
-    return input.input_ids, input.attention_mask
+    return input.input_ids.to(device), input.attention_mask.to(device)
 
 class CodeBertClassifier(torch.nn.Module):
     def __init__(self, pretrained_model='roberta_base', nb_class=2):
