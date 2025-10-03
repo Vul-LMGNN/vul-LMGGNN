@@ -27,9 +27,11 @@ class BertGGCN(nn.Module):
             convert_pt_to_hf(finetune_file, hugging_path)
             
         if bert_finetuned:
+            print("Using finetune file", finetune_file)
             self.bert_model = AutoModel.from_pretrained(hugging_path).to(device)
             self.tokenizer = AutoTokenizer.from_pretrained(hugging_path)
         else:
+            print("Using bert from codebert-base")
             self.bert_model = RobertaModel.from_pretrained("microsoft/codebert-base").to(device)
             self.tokenizer = RobertaTokenizer.from_pretrained("microsoft/codebert-base")
 
