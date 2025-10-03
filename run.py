@@ -47,7 +47,7 @@ def train(model, device, train_loader, optimizer, epoch):
         y_pred = model(batch)
         optimizer.zero_grad()
         batch.y = batch.y.view(-1).float()  # Always 1D, works for batch_size=1
-        loss = F.binary_cross_entropy(y_pred.view(-1), batch.y)
+        loss = F.binary_cross_entropy_with_logits(y_pred.view(-1), batch.y)
         loss.backward()
         optimizer.step()
 
@@ -75,12 +75,13 @@ def validate(model, device, test_loader, epoch):
     for batch_idx, batch in progress_bar:
         batch.to(device)
         with torch.no_grad():
-            y_ = model(batch)                # batch.func is a list of strings, not a tensor
+            y_logits = model(batch)                # batch.func is a list of strings, not a tensor
 
         batch.y = batch.y.view(-1).float()  # Always 1D, works for batch_size=1
-        # BCE on probabilities
-        y_pred_probs = y_.view(-1)  # Always 1D
-        test_loss += F.binary_cross_entropy(y_pred_probs, batch.y).item()
+        # BCE with logits (more numerically stable)
+        y_logits = y_logits.view(-1)  # Always 1D
+        test_loss += F.binary_cross_entropy_with_logits(y_logits, batch.y).item()
+        y_pred_probs = torch.sigmoid(y_logits)
         pred = (y_pred_probs > 0.5).long()
         y_true.extend(batch.y.cpu().numpy())
         y_pred.extend(pred.cpu().numpy())

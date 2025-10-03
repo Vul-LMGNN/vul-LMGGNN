@@ -187,13 +187,11 @@ class VULATLM(nn.Module):
         gnn_logit = self.classifier_gnn(gnn_final)
         bert_logit = self.classifier_bert(bert_final)
         
-        # Fusion with learnable weight
-        gnn_prob = torch.sigmoid(gnn_logit)
-        bert_prob = torch.sigmoid(bert_logit)
-        # alpha = torch.sigmoid(self.alpha)
+        # Fusion with fixed weight (on logits)
+        fused_logit = self.fusion_k * gnn_logit + (1 - self.fusion_k) * bert_logit
         
-        pred = self.fusion_k * gnn_prob + (1 - self.fusion_k) * bert_prob
-        return pred.clamp(1e-7, 1 - 1e-7)
+        # Return logits for BCE_with_logits (more numerically stable)
+        return fused_logit.view(-1)
 
     def save(self, path):
         """Save model checkpoint"""
