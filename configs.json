@@ -7,11 +7,10 @@
         "hugging_path": "data/model/graphcodebert_finetune_hf",
         "model": {
             "gated_graph_conv_args": {"out_channels" : 256, "num_layers" : 3, "aggr" : "add", "bias": true},
-            "emb_size" : 769,
+            "emb_size" : 101,
             "d_model" : 512,
             "nhead" : 8,
-            "dropout" : 0.3,
-            "compressed_dim" : 256
+            "dropout" : 0.3
         }
     },
     "create" : {
@@ -41,7 +40,7 @@
     "process" : {
         "epochs" : 150,
         "patience" : 10,    
-        "batch_size" : 128,
+        "batch_size" : 64,
         "dataset_ratio" : 0.2,
         "shuffle" : true
     }
