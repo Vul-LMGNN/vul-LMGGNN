@@ -35,6 +35,7 @@ class VULATLM(nn.Module):
         gnn_dim = gated_graph_conv_args["out_channels"]
         
         self.in_proj_gnn = nn.Linear(emb_size, gnn_dim).to(device)
+        self.norm_cross_attn = nn.LayerNorm(d_model).to(device)
         self.ggnn = GatedGraphConv(**gated_graph_conv_args).to(device)
         
         # Load BERT model
@@ -67,7 +68,6 @@ class VULATLM(nn.Module):
             batch_first=True
         ).to(device)
         
-        self.norm_gnn = nn.LayerNorm(d_model).to(device)
         self.dropout_gnn = nn.Dropout(dropout).to(device)
         
         # Direction 2: BERT → GNN
@@ -82,7 +82,6 @@ class VULATLM(nn.Module):
             batch_first=True
         ).to(device)
         
-        self.norm_bert = nn.LayerNorm(d_model).to(device)
         self.dropout_bert = nn.Dropout(dropout).to(device)
         
         # Heads for fusion options
@@ -134,9 +133,9 @@ class VULATLM(nn.Module):
         bert_v = self.bert_v_proj(bert_embeds)
         
         gnn_enhanced_attn, _ = self.gnn_enhancer(
-            query=self.norm_gnn(gnn_q),
-            key=self.norm_bert(bert_k),
-            value=self.norm_bert(bert_v),
+            query=self.norm_cross_attn(gnn_q),
+            key=self.norm_cross_attn(bert_k),
+            value=self.norm_cross_attn(bert_v),
             key_padding_mask=~attention_mask.bool(),
             need_weights=False
         )
@@ -148,9 +147,9 @@ class VULATLM(nn.Module):
         gnn_v = self.gnn_v_proj(gnn_embeds)
         
         bert_enhanced_attn, _ = self.bert_enhancer(
-            query=self.norm_bert(bert_q),
-            key=self.norm_gnn(gnn_k),
-            value=self.norm_gnn(gnn_v),
+            query=self.norm_cross_attn(bert_q),
+            key=self.norm_cross_attn(gnn_k),
+            value=self.norm_cross_attn(gnn_v),
             key_padding_mask=~gnn_mask,
             need_weights=False
         )
