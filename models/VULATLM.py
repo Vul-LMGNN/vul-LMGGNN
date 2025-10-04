@@ -34,24 +34,24 @@ class VULATLM(nn.Module):
         self.ggnn = GatedGraphConv(**gated_graph_conv_args).to(device)
         
         # Load BERT model
-        if hugging_path and not os.path.exists(hugging_path) and finetune_file:
-            print(f"[VULATLM] Converting checkpoint to HuggingFace format...")
-            convert_pt_to_hf(finetune_file, hugging_path)
+        # if hugging_path and not os.path.exists(hugging_path) and finetune_file:
+        #     print(f"[VULATLM] Converting checkpoint to HuggingFace format...")
+        #     convert_pt_to_hf(finetune_file, hugging_path)
         
         if bert_finetuned and hugging_path:
             print(f"[VULATLM] Loading fine-tuned BERT from: {finetune_file}")
             self.bert_model = AutoModel.from_pretrained(hugging_path).to(device)
             self.tokenizer = AutoTokenizer.from_pretrained(hugging_path)
         else:
-            print("Using Bert from microsoft/codebert-base")
-            self.bert_model = RobertaModel.from_pretrained("microsoft/codebert-base").to(device)
-            self.tokenizer = RobertaTokenizer.from_pretrained("microsoft/codebert-base")
+            print(f"Using Bert from microsoft/graphcodebert-base")
+            self.bert_model = AutoModel.from_pretrained('microsoft/graphcodebert-base').to(device)
+            self.tokenizer = AutoTokenizer.from_pretrained('microsoft/graphcodebert-base')
         
         bert_dim = self.bert_model.config.hidden_size
         print(f"[VULATLM] BERT initialized: {bert_dim} dims")
         print(f"[VULATLM] Cross-Attention: d_model={d_model}, nhead={nhead}")
         
-        # # Direction 1: GNN → BERT
+        # Direction 1: GNN → BERT
         self.gnn_q_proj = nn.Linear(gnn_dim, d_model).to(device)
         self.bert_k_proj = nn.Linear(bert_dim, d_model).to(device)
         self.bert_v_proj = nn.Linear(bert_dim, d_model).to(device)

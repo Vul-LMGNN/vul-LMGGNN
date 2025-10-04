@@ -219,44 +219,24 @@ if __name__ == '__main__':
                 dropout=dropout
             ).to(device)
 
-            bert_params = (
-                list(model.bert_model.parameters()) + 
-                list(model.bert_q_proj.parameters()) +
-                list(model.bert_k_proj.parameters()) +
-                list(model.bert_v_proj.parameters()) +
-                list(model.norm_bert_q.parameters()) +
-                list(model.norm_bert_kv.parameters()) +
-                list(model.bert_enhancer.parameters()) +
-                list(model.norm_bert_final.parameters())
-            )
-            
-            gnn_params = (
-                list(model.ggnn.parameters()) +
-                list(model.gnn_q_proj.parameters()) +
-                list(model.gnn_k_proj.parameters()) +
-                list(model.gnn_v_proj.parameters()) +
-                list(model.norm_gnn_q.parameters()) +
-                list(model.norm_gnn_kv.parameters()) +
-                list(model.gnn_enhancer.parameters()) +
-                list(model.norm_gnn_final.parameters())
-            )
-            
-            classifier_params = list(model.classifier.parameters())
+            bert_backbone_params = []
+            from_scratch_params = [] 
+
+            for name, param in model.named_parameters():
+                if name.startswith('bert_model'):
+                    bert_backbone_params.append(param)
+                else:
+                    from_scratch_params.append(param)
 
             optimizer = torch.optim.AdamW([
                 {
-                    'params': bert_params,
-                    'lr': 2e-5,
+                    'params': bert_backbone_params, 
+                    'lr': 2e-5,          
                     'weight_decay': 1e-4
                 },
                 {
-                    'params': gnn_params,
-                    'lr': 1e-4,
-                    'weight_decay': 1.3e-6
-                },
-                {
-                    'params': classifier_params,
-                    'lr': 1e-4,
+                    'params': from_scratch_params, 
+                    'lr': 1e-4,          
                     'weight_decay': 1.3e-6
                 }
             ])
@@ -268,24 +248,24 @@ if __name__ == '__main__':
             model = BertGGCN(gated_graph_conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned).to(device)
             model_test = BertGGCN(gated_graph_conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned).to(device)
 
-            bert_params = list(model.bert_model.parameters()) + list(model.bert_normalizer.parameters())
-            gnn_params = list(model.ggnn.parameters()) + list(model.ggnn_normalizer.parameters())
-            classifier_params = list(model.combined_classifier.parameters())
+            bert_backbone_params = []
+            from_scratch_params = [] 
+
+            for name, param in model.named_parameters():
+                if name.startswith('bert_model'):
+                    bert_backbone_params.append(param)
+                else:
+                    from_scratch_params.append(param)
 
             optimizer = torch.optim.AdamW([
                 {
-                    'params': bert_params, 
-                    'lr': 2e-5,          # LR thấp cho BERT
-                    'weight_decay': 1e-4 # WD của BERT
+                    'params': bert_backbone_params, 
+                    'lr': 2e-5,          
+                    'weight_decay': 1e-4
                 },
                 {
-                    'params': gnn_params, 
-                    'lr': 1e-4,          # LR cao hơn cho GNN
-                    'weight_decay': 1.3e-6 # WD của GNN
-                },
-                {
-                    'params': classifier_params, 
-                    'lr': 1e-4,          # Classifier cũng học từ đầu như GNN
+                    'params': from_scratch_params, 
+                    'lr': 1e-4,          
                     'weight_decay': 1.3e-6
                 }
             ])

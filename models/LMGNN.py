@@ -93,9 +93,9 @@ class BertGGCNFeature(nn.Module):
             self.bert_model = AutoModel.from_pretrained(hugging_path).to(device)
             self.tokenizer = AutoTokenizer.from_pretrained(hugging_path)
         else:
-            print("Using Bert from microsoft/codebert-base")
-            self.bert_model = RobertaModel.from_pretrained("microsoft/codebert-base").to(device)
-            self.tokenizer = RobertaTokenizer.from_pretrained("microsoft/codebert-base")
+            print(f"Using Bert from microsoft/graphcodebert-base")
+            self.bert_model = AutoModel.from_pretrained('microsoft/graphcodebert-base').to(device)
+            self.tokenizer = AutoTokenizer.from_pretrained('microsoft/graphcodebert-base')
 
     def forward(self, data):
         x_in, ast_edges, cfg_edges, cdg_edges, ddg_edges = (
