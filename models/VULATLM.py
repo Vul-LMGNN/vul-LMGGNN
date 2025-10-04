@@ -125,6 +125,8 @@ class VULATLM(nn.Module):
         # self.alpha = nn.Parameter(torch.tensor(0.6))
         
         print(f"[VULATLM] Use concatenation for fusion: {self.use_cat}")
+        print(f"[VULATLM] fusion_k: {self.fusion_k}")
+        print(f"[VULATLM] Dropout: {dropout}")
         print(f"[VULATLM] Model initialized successfully!")
         print(f"[VULATLM] Total parameters: {self.count_parameters():,}")
         

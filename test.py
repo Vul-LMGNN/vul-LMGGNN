@@ -2,6 +2,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from sklearn.metrics import roc_curve, auc
 import seaborn as sns
+from tqdm import tqdm
 import torch
 import torch.nn.functional as F
 from models.LMGNN import BertGGCN
@@ -25,7 +26,8 @@ def test(model, device, test_loader, figure_save_path = '', threshold: float = 0
     y_pred = []
     y_probs = []
 
-    for batch_idx, batch in enumerate(test_loader):
+    progress_bar = tqdm(enumerate(test_loader), total=len(test_loader), desc=f"Test Epoch")
+    for batch_idx, batch in progress_bar:
         batch = batch.to(device)
         with torch.no_grad():
             y_ = model(batch)
