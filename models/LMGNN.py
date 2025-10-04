@@ -6,7 +6,6 @@ from torch_geometric.nn.conv import GatedGraphConv
 
 from transformers import AutoModel, AutoTokenizer
 
-from models.layers import encode_input
 from utils.data.helper import convert_pt_to_hf
 
 
@@ -54,7 +53,7 @@ class BertGGCN(nn.Module):
         x_gnn = self.ggnn(x_in, edge_index)
         graph_representation = global_mean_pool(x_gnn, data.batch)
         
-        input_ids, attention_mask = encode_input(data.func, self.tokenizer, self.device)
+        input_ids, attention_mask = data.input_ids, data.attention_mask
         cls_feats = self.bert_model(input_ids, attention_mask)[0][:, 0]
 
         # Normalize each modality separately, then concatenate

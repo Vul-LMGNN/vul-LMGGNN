@@ -7,7 +7,6 @@ from torch_geometric.utils import to_dense_batch
 from transformers import AutoModel, AutoTokenizer
 from transformers import RobertaTokenizer, RobertaModel
 
-from models.layers import encode_input
 from utils.data.helper import convert_pt_to_hf
 
 
@@ -122,7 +121,7 @@ class VULATLM(nn.Module):
         gnn_embeds, gnn_mask = to_dense_batch(x_gnn, data.batch)
         
         # Extract semantic features 
-        input_ids, attention_mask = encode_input(data.func, self.tokenizer, self.device)
+        input_ids, attention_mask = data.input_ids, data.attention_mask
         bert_outputs = self.bert_model(
             input_ids=input_ids,
             attention_mask=attention_mask,
