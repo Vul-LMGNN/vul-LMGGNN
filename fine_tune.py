@@ -219,6 +219,7 @@ if  __name__ == '__main__':
     test_loader = Data.DataLoader(test_ds, batch_size=batch_size, shuffle=False)
 
     model = GraphCodeBertClassifier().to(device)
+    model_test = GraphCodeBertClassifier().to(device)
     if hasattr(model.backbone, 'gradient_checkpointing_enable'):
         model.backbone.gradient_checkpointing_enable()
         print("Gradient checkpointing enabled")
@@ -241,6 +242,5 @@ if  __name__ == '__main__':
         print("acc is: {:.4f}\n".format(acc))
 
     print(f"Training completed. Testing best model from epoch {best_epoch} (F1={best_f1:.4f})...")
-    model_test = GraphCodeBertClassifier().to(device)
     model_test.load_state_dict(torch.load(finetune_file, map_location=device))
     test(model_test, device, test_loader)

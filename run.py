@@ -235,7 +235,7 @@ if __name__ == '__main__':
             model_test = BertGGCN(gated_graph_conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned).to(device)
 
             bert_params = list(model.bert_model.parameters()) + list(model.bert_normalizer.parameters())
-            gnn_params = list(model.ggnn.parameters()) + list(model.ggcn_normalizer.parameters())
+            gnn_params = list(model.ggnn.parameters()) + list(model.ggnn_normalizer.parameters())
             classifier_params = list(model.combined_classifier.parameters())
 
             optimizer = torch.optim.AdamW([

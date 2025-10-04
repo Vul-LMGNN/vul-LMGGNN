@@ -38,9 +38,9 @@
         "edge_type": "Ast"
     },
     "process" : {
-        "epochs" : 150,
+        "epochs" : 50,
         "patience" : 10,    
-        "batch_size" : 16,
+        "batch_size" : 128,
         "dataset_ratio" : 0.2,
         "shuffle" : true
     }
