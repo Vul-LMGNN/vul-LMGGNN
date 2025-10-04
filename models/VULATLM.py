@@ -1,7 +1,6 @@
 import os
 import torch
 import torch.nn as nn
-from torch_geometric.nn import global_mean_pool
 from torch_geometric.nn.conv import GatedGraphConv
 from torch_geometric.utils import to_dense_batch
 
@@ -70,9 +69,6 @@ class VULATLM(nn.Module):
         # LayerNorm for GNN branch
         self.norm_gnn_q = nn.LayerNorm(d_model).to(device)
         self.norm_bert_kv = nn.LayerNorm(d_model).to(device)
-        self.norm_gnn_q_res = nn.LayerNorm(d_model).to(device)  
-        self.norm_gnn_attn_res = nn.LayerNorm(d_model).to(device)  
-        self.norm_gnn_final = nn.LayerNorm(d_model).to(device)
         self.dropout_gnn = nn.Dropout(dropout).to(device)
         
         # Direction 2: BERT → GNN
@@ -90,9 +86,6 @@ class VULATLM(nn.Module):
         # LayerNorm for BERT branch
         self.norm_bert_q = nn.LayerNorm(d_model).to(device)
         self.norm_gnn_kv = nn.LayerNorm(d_model).to(device)
-        self.norm_bert_q_res = nn.LayerNorm(d_model).to(device) 
-        self.norm_bert_attn_res = nn.LayerNorm(d_model).to(device)  
-        self.norm_bert_final = nn.LayerNorm(d_model).to(device)
         self.dropout_bert = nn.Dropout(dropout).to(device)
         
         if self.use_cat:
@@ -120,9 +113,7 @@ class VULATLM(nn.Module):
                 nn.Dropout(0.5) ,
                 nn.Linear(256, 1)
             ).to(device)
-        
-        # # Learnable fusion weight
-        # self.alpha = nn.Parameter(torch.tensor(0.6))
+
         
         print(f"[VULATLM] Use concatenation for fusion: {self.use_cat}")
         print(f"[VULATLM] fusion_k: {self.fusion_k}")
@@ -147,7 +138,7 @@ class VULATLM(nn.Module):
         x_gnn = self.ggnn(x_in, edge_index)
         gnn_embeds, gnn_mask = to_dense_batch(x_gnn, data.batch)
         
-        # (Optional) Extract semantic features - not used in this simplified path
+        # Extract semantic features 
         input_ids, attention_mask = encode_input(data.func, self.tokenizer, self.device)
         bert_outputs = self.bert_model(
             input_ids=input_ids,
@@ -168,8 +159,7 @@ class VULATLM(nn.Module):
             key_padding_mask=~attention_mask.bool(),
             need_weights=False
         )
-        # Normalize both branches separately before adding
-        gnn_enhanced = self.norm_gnn_q_res(gnn_q) + self.dropout_gnn(self.norm_gnn_attn_res(gnn_enhanced_attn))
+        gnn_enhanced = gnn_q + self.dropout_gnn(gnn_enhanced_attn)
 
         # Cross-attention: BERT → GNN
         bert_q = self.bert_q_proj(bert_embeds)
@@ -183,8 +173,7 @@ class VULATLM(nn.Module):
             key_padding_mask=~gnn_mask,
             need_weights=False
         )
-        # Normalize both branches separately before adding
-        bert_enhanced = self.norm_bert_q_res(bert_q) + self.dropout_bert(self.norm_bert_attn_res(bert_enhanced_attn))
+        bert_enhanced = bert_q + self.dropout_bert(bert_enhanced_attn)
 
         # Pooling: GNN
         gnn_mask_expanded = gnn_mask.unsqueeze(-1).float()
@@ -198,30 +187,21 @@ class VULATLM(nn.Module):
         bert_count = bert_mask_expanded.sum(dim=1).clamp(min=1e-9)
         bert_final = bert_sum / bert_count
         
-        if self.use_cat:
-            # Normalize final vectors
-            gnn_final = self.norm_gnn_final(gnn_final)
-            bert_final = self.norm_bert_final(bert_final)
-            
+        if self.use_cat:            
             # Fusion by concatenation
             fused_vector = torch.cat([gnn_final, bert_final], dim=1)
             
             # Classification
             logit = self.classifier(fused_vector)
-            pred = torch.sigmoid(logit)
-            return pred.clamp(1e-7, 1 - 1e-7)
+            return logit
         else:
             # Classification for each branch
             gnn_logit = self.classifier_gnn(gnn_final)
             bert_logit = self.classifier_bert(bert_final)
             
-            # Fusion with learnable weight
-            gnn_prob = torch.sigmoid(gnn_logit)
-            bert_prob = torch.sigmoid(bert_logit)
-            # alpha = torch.sigmoid(self.alpha)
-            
-            pred = self.fusion_k * gnn_prob + (1 - self.fusion_k) * bert_prob
-            return pred.clamp(1e-7, 1 - 1e-7)
+            # Fusion with learnable weight (in logit space)
+            fused_logit = self.fusion_k * gnn_logit + (1 - self.fusion_k) * bert_logit
+            return fused_logit
 
     def save(self, path):
         """Save model checkpoint"""

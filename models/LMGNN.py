@@ -95,8 +95,7 @@ class BertGGCN(nn.Module):
         
         # 4. Phân loại
         logit = self.classifier(fused_vector)
-        pred = torch.sigmoid(logit)
-        return pred.clamp(1e-7, 1 - 1e-7)
+        return logit
 
     def save(self, path):
         print(path)

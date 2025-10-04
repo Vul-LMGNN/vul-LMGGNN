@@ -141,9 +141,8 @@ class VULSAT(nn.Module):
         final_vector = sequence_sum / mask_count
         
         logit = self.fusion_classifier(final_vector)
-        pred = torch.sigmoid(logit)
-
-        return pred.clamp(1e-7, 1 - 1e-7)
+        
+        return logit
 
     def save(self, path):
         """Save model checkpoint"""
