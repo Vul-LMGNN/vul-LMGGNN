@@ -4,7 +4,7 @@ import torch.nn as nn
 from torch_geometric.nn import global_mean_pool
 from torch_geometric.nn.conv import GatedGraphConv
 
-from transformers import AutoModel, AutoTokenizer
+from transformers import AutoModel
 
 from utils.data.helper import convert_pt_to_hf
 
@@ -22,11 +22,9 @@ class BertGGCN(nn.Module):
         if bert_finetuned:
             print("Using Bert from hugging face:", finetune_file)
             self.bert_model = AutoModel.from_pretrained(hugging_path).to(device)
-            self.tokenizer = AutoTokenizer.from_pretrained(hugging_path)
         else:
             print(f"Using Bert from microsoft/graphcodebert-base")
             self.bert_model = AutoModel.from_pretrained('microsoft/graphcodebert-base').to(device)
-            self.tokenizer = AutoTokenizer.from_pretrained('microsoft/graphcodebert-base')
 
         ggnn_out_dim = gated_graph_conv_args["out_channels"]
         bert_out_dim = self.bert_model.config.hidden_size
@@ -90,11 +88,9 @@ class BertGGCNFeature(nn.Module):
         if bert_finetuned:
             print("Using Bert from hugging face:", hugging_path)
             self.bert_model = AutoModel.from_pretrained(hugging_path).to(device)
-            self.tokenizer = AutoTokenizer.from_pretrained(hugging_path)
         else:
             print(f"Using Bert from microsoft/graphcodebert-base")
             self.bert_model = AutoModel.from_pretrained('microsoft/graphcodebert-base').to(device)
-            self.tokenizer = AutoTokenizer.from_pretrained('microsoft/graphcodebert-base')
 
     def forward(self, data):
         x_in, ast_edges, cfg_edges, cdg_edges, ddg_edges = (
@@ -109,7 +105,7 @@ class BertGGCNFeature(nn.Module):
         ggnn_feat = global_mean_pool(x_gnn, data.batch)  # [B, output_dim]
         
         # Extract BERT feature
-        input_ids, attention_mask = encode_input(data.func, self.tokenizer, self.device)
+        input_ids, attention_mask = data.input_ids, data.attention_mask
         bert_feat = self.bert_model(
             input_ids=input_ids,
             attention_mask=attention_mask

@@ -1,12 +1,10 @@
 import os
 import torch
 import torch.nn as nn
-from torch_geometric.nn import global_mean_pool
 from torch_geometric.nn.conv import GatedGraphConv
 from torch_geometric.utils import to_dense_batch
 
-from transformers import AutoModel, AutoTokenizer
-from transformers import RobertaTokenizer, RobertaModel
+from transformers import AutoModel
 
 from utils.data.helper import convert_pt_to_hf
 
@@ -40,11 +38,9 @@ class VULSAT(nn.Module):
         if bert_finetuned and hugging_path:
             print(f"[VULSAT] Loading fine-tuned BERT from: {finetune_file}")
             self.bert_model = AutoModel.from_pretrained(hugging_path).to(device)
-            self.tokenizer = AutoTokenizer.from_pretrained(hugging_path)
         else:
             print(f"Using Bert from microsoft/graphcodebert-base")
             self.bert_model = AutoModel.from_pretrained('microsoft/graphcodebert-base').to(device)
-            self.tokenizer = AutoTokenizer.from_pretrained('microsoft/graphcodebert-base')
         
         bert_dim = self.bert_model.config.hidden_size
         print(f"[VULSAT] BERT initialized: {bert_dim} dims")
@@ -137,6 +133,7 @@ class VULSAT(nn.Module):
         # 2. Normalize FFN output + Dropout + Residual
         final_sequence = combined_sequence + self.dropout_ffn(ffn_output)
 
+        # Pooling
         mask_expanded = combined_mask.unsqueeze(-1).float()
         sequence_sum = (final_sequence * mask_expanded).sum(dim=1)
         mask_count = mask_expanded.sum(dim=1).clamp(min=1e-9)
