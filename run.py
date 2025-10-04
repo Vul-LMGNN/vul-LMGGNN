@@ -197,8 +197,9 @@ if __name__ == '__main__':
             nhead = Bertggnn.model["nhead"]
             dropout = Bertggnn.model["dropout"]
             
-            model = VULSAT(
+            model = VULATLM(
                 gated_graph_conv_args=gated_graph_conv_args,
+                use_cat=args.use_cat,
                 device=device,
                 d_model=d_model,
                 nhead=nhead,
@@ -208,8 +209,9 @@ if __name__ == '__main__':
                 dropout=dropout
             ).to(device)
             
-            model_test = VULSAT(
+            model_test = VULATLM(
                 gated_graph_conv_args=gated_graph_conv_args,
+                use_cat=args.use_cat,
                 device=device,
                 d_model=d_model,
                 nhead=nhead,
@@ -289,9 +291,9 @@ if __name__ == '__main__':
                 early_stopping += 1
                 print(f"Early stopping counter: {early_stopping}/{patience}")
                 
-            if early_stopping >= patience:
-                print(f"\n⚠ Early stopping triggered at epoch {epoch}")
-                break
+            # if early_stopping >= patience:
+            #     print(f"\n⚠ Early stopping triggered at epoch {epoch}")
+            #     break
             print()
             
         print(f"\nTraining finished! Best F1: {best_f1:.4f}")
