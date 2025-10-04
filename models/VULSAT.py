@@ -19,13 +19,15 @@ class VULSAT(nn.Module):
         hugging_path=None,
         finetune_file=None,
         bert_finetuned=False,
-        dropout=0.3
+        dropout=0.3,
+        export_feature=False
     ):
         super(VULSAT, self).__init__()
         
         self.device = device
         self.d_model = d_model
         self.nhead = nhead
+        self.export_feature = export_feature
 
         gnn_dim = gated_graph_conv_args["out_channels"]
         
@@ -139,8 +141,10 @@ class VULSAT(nn.Module):
         mask_count = mask_expanded.sum(dim=1).clamp(min=1e-9)
         final_vector = sequence_sum / mask_count
         
-        logit = self.classifier(final_vector)
+        if self.export_feature:
+            return final_vector
         
+        logit = self.classifier(final_vector)
         return logit
 
     def save(self, path):

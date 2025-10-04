@@ -6,12 +6,10 @@ import torch
 import torch.nn.functional as F
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
 from tqdm import tqdm
-import numpy as np
-import random
 
 import configs
-from models.LMGNN import BertGGCN, BertGGCNFeature
-from models.Devign1 import Devign1Feature, Devign1
+from models.LMGNN import BertGGCN
+from models.Devign1 import Devign1
 from models.VULATLM import VULATLM
 from models.VULSAT import VULSAT
 from test import test
@@ -146,15 +144,56 @@ if __name__ == '__main__':
     # Only export features and exit
     if args.export_features:
         os.makedirs(os.path.dirname(args.feature_out), exist_ok=True)
-        if args.modeLM:
+        
+        if args.use_vulatlm:
             finetune_file = Bertggnn.finetune_file
             hugging_path = Bertggnn.hugging_path
-            print("Bert finetuned:", args.bert_finetuned)
-            feature_model = BertGGCNFeature(gated_graph_conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned).to(device)
-        else:
-            feature_model = Devign1Feature(gated_graph_conv_args, device).to(device)
+            d_model = Bertggnn.model["d_model"]
+            nhead = Bertggnn.model["nhead"]
+            dropout = Bertggnn.model["dropout"]
+            
+            feature_model = VULATLM(
+                gated_graph_conv_args=gated_graph_conv_args,
+                device=device,
+                d_model=d_model,
+                nhead=nhead,
+                hugging_path=hugging_path,
+                finetune_file=finetune_file,
+                bert_finetuned=args.bert_finetuned,
+                dropout=dropout,
+                export_feature=True
+            ).to(device)
+        elif args.use_vulsat:
+            finetune_file = Bertggnn.finetune_file
+            hugging_path = Bertggnn.hugging_path
+            d_model = Bertggnn.model["d_model"]
+            nhead = Bertggnn.model["nhead"]
+            dropout = Bertggnn.model["dropout"]
+            
+            feature_model = VULSAT(
+                gated_graph_conv_args=gated_graph_conv_args,
+                device=device,
+                d_model=d_model,
+                nhead=nhead,
+                hugging_path=hugging_path,
+                finetune_file=finetune_file,
+                bert_finetuned=args.bert_finetuned,
+                dropout=dropout,
+                export_feature=True
+            ).to(device)
+        elif args.modeLM:
+            finetune_file = Bertggnn.finetune_file
+            hugging_path = Bertggnn.hugging_path
 
-        # Load trained Devign1 weights into feature extractor (strict=False to ignore classifier)
+            feature_model = BertGGCN(
+                gated_graph_conv_args, emb_size, device, 
+                hugging_path, finetune_file, args.bert_finetuned,
+                export_feature=True
+            ).to(device)
+        else:
+            feature_model = Devign1(gated_graph_conv_args, device, export_feature=True).to(device)
+
+        # Load trained weights (strict=False to allow missing classifier if needed)
         state = torch.load(args.path, map_location=device)
         missing, unexpected = feature_model.load_state_dict(state, strict=False)
         if len(missing) > 0:

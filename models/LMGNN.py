@@ -10,11 +10,12 @@ from utils.data.helper import convert_pt_to_hf
 
 
 class BertGGCN(nn.Module):
-    def __init__(self, gated_graph_conv_args, emb_size, device, hugging_path=None, finetune_file=None, bert_finetuned=False):
+    def __init__(self, gated_graph_conv_args, emb_size, device, hugging_path=None, finetune_file=None, bert_finetuned=False, export_feature=False):
         super(BertGGCN, self).__init__()
         
         self.ggnn = GatedGraphConv(**gated_graph_conv_args).to(device)
         self.device = device
+        self.export_feature = export_feature
         
         # if not os.path.exists(hugging_path):
         #     convert_pt_to_hf(finetune_file, hugging_path)
@@ -59,8 +60,11 @@ class BertGGCN(nn.Module):
         norm_bert_feats = self.bert_normalizer(cls_feats)
         
         combined_features = torch.cat([norm_graph_feats, norm_bert_feats], dim=1)
-        logits = self.combined_classifier(combined_features)
         
+        if self.export_feature:
+            return combined_features
+        
+        logits = self.combined_classifier(combined_features)
         return logits
 
 
@@ -68,55 +72,6 @@ class BertGGCN(nn.Module):
         print(path)
         torch.save(self.state_dict(), path)
         print("save!!!!!!")
-
-    def load(self, path):
-        self.load_state_dict(torch.load(path))
-
-
-class BertGGCNFeature(nn.Module):
-    def __init__(self, gated_graph_conv_args, emb_size, device,
-                 hugging_path=None, finetune_file=None, bert_finetuned=False):
-        super(BertGGCNFeature, self).__init__()
-        
-        self.in_proj = nn.Linear(emb_size, gated_graph_conv_args["out_channels"]).to(device)
-        self.ggnn = GatedGraphConv(**gated_graph_conv_args).to(device)
-        self.device = device
-        
-        if not os.path.exists(hugging_path):
-            convert_pt_to_hf(finetune_file, hugging_path)
-            
-        if bert_finetuned:
-            print("Using Bert from hugging face:", hugging_path)
-            self.bert_model = AutoModel.from_pretrained(hugging_path).to(device)
-        else:
-            print(f"Using Bert from microsoft/graphcodebert-base")
-            self.bert_model = AutoModel.from_pretrained('microsoft/graphcodebert-base').to(device)
-
-    def forward(self, data):
-        x_in, ast_edges, cfg_edges, cdg_edges, ddg_edges = (
-            data.x, data.ast_edge_index, data.cfg_edge_index,
-            data.cdg_edge_index, data.ddg_edge_index
-        )
-        edge_index = torch.cat([ast_edges, cfg_edges, cdg_edges, ddg_edges], dim=1)
-        
-        # Extract GGNN feature
-        x_gnn_input = self.in_proj(x_in)
-        x_gnn = self.ggnn(x_gnn_input, edge_index)
-        ggnn_feat = global_mean_pool(x_gnn, data.batch)  # [B, output_dim]
-        
-        # Extract BERT feature
-        input_ids, attention_mask = data.input_ids, data.attention_mask
-        bert_feat = self.bert_model(
-            input_ids=input_ids,
-            attention_mask=attention_mask
-        )[0][:, 0]  # [B, bert_dim]
-        
-        fused_feat = torch.cat((ggnn_feat, bert_feat), dim=1)
-        
-        return fused_feat
-
-    def save(self, path):
-        torch.save(self.state_dict(), path)
 
     def load(self, path):
         self.load_state_dict(torch.load(path))

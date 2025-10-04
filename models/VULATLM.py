@@ -19,13 +19,15 @@ class VULATLM(nn.Module):
         hugging_path=None,
         finetune_file=None,
         bert_finetuned=False,
-        dropout=0.3
+        dropout=0.3,
+        export_feature=False
     ):
         super(VULATLM, self).__init__()
         
         self.device = device
         self.d_model = d_model
         self.nhead = nhead
+        self.export_feature = export_feature
 
         gnn_dim = gated_graph_conv_args["out_channels"]
         
@@ -171,8 +173,11 @@ class VULATLM(nn.Module):
         norm_bert_final = self.norm_bert_final(bert_final)
         
         fused_vector = torch.cat([norm_gnn_final, norm_bert_final], dim=1)
-        logit = self.classifier(fused_vector)
         
+        if self.export_feature:
+            return fused_vector
+        
+        logit = self.classifier(fused_vector)
         return logit
 
     def save(self, path):
