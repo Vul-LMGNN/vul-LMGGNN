@@ -218,24 +218,51 @@ if __name__ == '__main__':
                 bert_finetuned=args.bert_finetuned,
                 dropout=dropout
             ).to(device)
+
+            optimizer = torch.optim.AdamW(
+                model.parameters(), 
+                lr=Bertggnn.learning_rate, 
+                weight_decay=Bertggnn.weight_decay
+            )
             
         elif args.modeLM:
-            # Use BertGGCN model (simple fusion)
             finetune_file = Bertggnn.finetune_file
             hugging_path = Bertggnn.hugging_path
             
             model = BertGGCN(gated_graph_conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned).to(device)
             model_test = BertGGCN(gated_graph_conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned).to(device)
+
+            bert_params = list(model.bert_model.parameters()) + list(model.bert_normalizer.parameters())
+            gnn_params = list(model.ggnn.parameters()) + list(model.ggcn_normalizer.parameters())
+            classifier_params = list(model.combined_classifier.parameters())
+
+            optimizer = torch.optim.AdamW([
+                {
+                    'params': bert_params, 
+                    'lr': 2e-5,          # LR thấp cho BERT
+                    'weight_decay': 1e-4 # WD của BERT
+                },
+                {
+                    'params': gnn_params, 
+                    'lr': 1e-4,          # LR cao hơn cho GNN
+                    'weight_decay': 1.3e-6 # WD của GNN
+                },
+                {
+                    'params': classifier_params, 
+                    'lr': 1e-4,          # Classifier cũng học từ đầu như GNN
+                    'weight_decay': 1.3e-6
+                }
+            ])
         else:
             # Use Devign1 model (GNN only)
             model = Devign1(gated_graph_conv_args, device).to(device)
             model_test = Devign1(gated_graph_conv_args, device).to(device)        
-        
-        optimizer = torch.optim.AdamW(
-            model.parameters(), 
-            lr=Bertggnn.learning_rate, 
-            weight_decay=Bertggnn.weight_decay
-        )
+
+            optimizer = torch.optim.AdamW(
+                model.parameters(), 
+                lr=Bertggnn.learning_rate, 
+                weight_decay=Bertggnn.weight_decay
+            )
 
         best_f1 = 0.0
         best_loss = float('inf')
