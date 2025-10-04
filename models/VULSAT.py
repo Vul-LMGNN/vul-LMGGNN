@@ -2,6 +2,7 @@ import os
 import torch
 import torch.nn as nn
 from torch_geometric.nn.conv import GatedGraphConv
+from torch_geometric.nn import global_mean_pool
 from torch_geometric.utils import to_dense_batch
 
 from transformers import AutoModel
@@ -100,7 +101,6 @@ class VULSAT(nn.Module):
         ], dim=1)
         
         x_gnn = self.ggnn(x_in, edge_index)
-        gnn_embeds, gnn_mask = to_dense_batch(x_gnn, data.batch)
             
         input_ids, attention_mask = data.input_ids, data.attention_mask
         bert_outputs = self.bert_model(
@@ -110,36 +110,34 @@ class VULSAT(nn.Module):
         )
         bert_embeds = bert_outputs.last_hidden_state
 
-        # Projection
-        gnn_projected = self.norm_gnn_input(self.gnn_proj(gnn_embeds))
-        bert_projected = self.norm_bert_input(self.bert_proj(bert_embeds))
-        
-        combined_sequence = torch.cat([gnn_projected, bert_projected], dim=1)
-        combined_mask = torch.cat([gnn_mask, attention_mask.bool()], dim=1)
+        # 1. GNN Summary Token: Pool all GNN nodes into single vector
+        gnn_summary_vec = global_mean_pool(x_gnn, data.batch)  # [B, gnn_dim]
+        gnn_summary_proj = self.norm_gnn_input(self.gnn_proj(gnn_summary_vec)).unsqueeze(1)  # [B, 1, d_model]
 
-        # Self-Attention Block 
+        # 2. BERT Summary Token: Use [CLS] token (first token)
+        bert_cls_vec = bert_embeds[:, 0]  # [B, bert_dim]
+        bert_summary_proj = self.norm_bert_input(self.bert_proj(bert_cls_vec)).unsqueeze(1)  # [B, 1, d_model]
+
+        # 3. Combine two summary tokens: [B, 2, d_model]
+        combined_sequence = torch.cat([gnn_summary_proj, bert_summary_proj], dim=1)
+
+        # Self-Attention Block on SHORT sequence (only 2 tokens!)
         norm_for_attn = self.norm_attn_input(combined_sequence)
         attn_output, _ = self.self_attn(
             query=norm_for_attn,
             key=norm_for_attn,
             value=norm_for_attn,
-            key_padding_mask=~combined_mask,
             need_weights=False
         )
-        # Normalize attention output + Dropout + Residual
         combined_sequence = combined_sequence + self.dropout_attn(attn_output)
         
-        # 1. Normalize BEFORE ffn
+        # FFN block
         ffn_input = self.norm_ffn_input(combined_sequence)
         ffn_output = self.ffn(ffn_input)
-        # 2. Normalize FFN output + Dropout + Residual
         final_sequence = combined_sequence + self.dropout_ffn(ffn_output)
 
-        # Pooling
-        mask_expanded = combined_mask.unsqueeze(-1).float()
-        sequence_sum = (final_sequence * mask_expanded).sum(dim=1)
-        mask_count = mask_expanded.sum(dim=1).clamp(min=1e-9)
-        final_vector = sequence_sum / mask_count
+        # Final pooling: mean over 2 enriched tokens
+        final_vector = final_sequence.mean(dim=1)  # [B, d_model]
         
         if self.export_feature:
             return final_vector
