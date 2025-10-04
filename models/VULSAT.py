@@ -8,7 +8,6 @@ from torch_geometric.utils import to_dense_batch
 from transformers import AutoModel, AutoTokenizer
 from transformers import RobertaTokenizer, RobertaModel
 
-from models.layers import encode_input
 from utils.data.helper import convert_pt_to_hf
 
 
@@ -34,22 +33,23 @@ class VULSAT(nn.Module):
         
         self.ggnn = GatedGraphConv(**gated_graph_conv_args).to(device)
         
-        if hugging_path and not os.path.exists(hugging_path) and finetune_file:
-            print(f"[VULSAT] Converting checkpoint to HuggingFace format...")
-            convert_pt_to_hf(finetune_file, hugging_path)
+        # if hugging_path and not os.path.exists(hugging_path) and finetune_file:
+        #     print(f"[VULSAT] Converting checkpoint to HuggingFace format...")
+        #     convert_pt_to_hf(finetune_file, hugging_path)
         
         if bert_finetuned and hugging_path:
             print(f"[VULSAT] Loading fine-tuned BERT from: {finetune_file}")
             self.bert_model = AutoModel.from_pretrained(hugging_path).to(device)
             self.tokenizer = AutoTokenizer.from_pretrained(hugging_path)
         else:
-            print("[VULSAT] Loading BERT from: microsoft/codebert-base")
-            self.bert_model = RobertaModel.from_pretrained("microsoft/codebert-base").to(device)
-            self.tokenizer = RobertaTokenizer.from_pretrained("microsoft/codebert-base")
+            print(f"Using Bert from microsoft/graphcodebert-base")
+            self.bert_model = AutoModel.from_pretrained('microsoft/graphcodebert-base').to(device)
+            self.tokenizer = AutoTokenizer.from_pretrained('microsoft/graphcodebert-base')
         
         bert_dim = self.bert_model.config.hidden_size
         print(f"[VULSAT] BERT initialized: {bert_dim} dims")
         print(f"[VULSAT] Self-Attention: d_model={d_model}, nhead={nhead}")
+        print(f"[VULSAT] Dropout: {dropout}")
         
         self.gnn_proj = nn.Linear(gnn_dim, d_model).to(device)
         self.bert_proj = nn.Linear(bert_dim, d_model).to(device)
@@ -71,12 +71,14 @@ class VULSAT(nn.Module):
         ).to(device)
         
         # Normalize attention/ffn outputs
+        self.norm_bert_input = nn.LayerNorm(d_model).to(device)
+        self.norm_gnn_input = nn.LayerNorm(d_model).to(device)
         self.norm_attn_input = nn.LayerNorm(d_model).to(device) 
         self.norm_ffn_input = nn.LayerNorm(d_model).to(device)   
         self.dropout_attn = nn.Dropout(dropout).to(device)
         self.dropout_ffn = nn.Dropout(dropout).to(device)
         
-        self.fusion_classifier = nn.Sequential(
+        self.classifier = nn.Sequential(
             nn.Linear(d_model, 256), 
             nn.ReLU(),
             nn.Dropout(0.5),
@@ -101,8 +103,8 @@ class VULSAT(nn.Module):
         
         x_gnn = self.ggnn(x_in, edge_index)
         gnn_embeds, gnn_mask = to_dense_batch(x_gnn, data.batch)
-        
-        input_ids, attention_mask = encode_input(data.func, self.tokenizer, self.device)
+            
+        input_ids, attention_mask = data.input_ids, data.attention_mask
         bert_outputs = self.bert_model(
             input_ids=input_ids,
             attention_mask=attention_mask,
@@ -111,8 +113,8 @@ class VULSAT(nn.Module):
         bert_embeds = bert_outputs.last_hidden_state
 
         # Projection
-        gnn_projected = self.gnn_proj(gnn_embeds)
-        bert_projected = self.bert_proj(bert_embeds)
+        gnn_projected = self.norm_gnn_input(self.gnn_proj(gnn_embeds))
+        bert_projected = self.norm_bert_input(self.bert_proj(bert_embeds))
         
         combined_sequence = torch.cat([gnn_projected, bert_projected], dim=1)
         combined_mask = torch.cat([gnn_mask, attention_mask.bool()], dim=1)
@@ -140,7 +142,7 @@ class VULSAT(nn.Module):
         mask_count = mask_expanded.sum(dim=1).clamp(min=1e-9)
         final_vector = sequence_sum / mask_count
         
-        logit = self.fusion_classifier(final_vector)
+        logit = self.classifier(final_vector)
         
         return logit
 

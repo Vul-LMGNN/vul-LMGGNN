@@ -111,6 +111,7 @@ if __name__ == '__main__':
     parser.add_argument('-ef', '--export_features', action='store_true', help='Export graph features (JSONLines) for Reveal')
     parser.add_argument('-fo', '--feature_out', type=str, default='workspace/GGNNinput_graph_ggnn.jsonlines', help='Output JSONLines file path')
     parser.add_argument('--use_vulatlm', action='store_true', help='Use VULATLM model (cross-attention)')
+    parser.add_argument('--use_vulsat', action='store_true', help='Use VULSAT model (self-attention)')
     args = parser.parse_args()
 
     context = configs.Process()
@@ -238,7 +239,57 @@ if __name__ == '__main__':
                     'weight_decay': 1.3e-6
                 }
             ])
+        elif args.use_vulsat:
+            finetune_file = Bertggnn.finetune_file
+            hugging_path = Bertggnn.hugging_path
+            d_model = Bertggnn.model["d_model"]
+            nhead = Bertggnn.model["nhead"]
+            dropout = Bertggnn.model["dropout"]
             
+            model = VULSAT(
+                gated_graph_conv_args=gated_graph_conv_args,
+                device=device,
+                d_model=d_model,
+                nhead=nhead,
+                hugging_path=hugging_path,
+                finetune_file=finetune_file,
+                bert_finetuned=args.bert_finetuned,
+                dropout=dropout
+            ).to(device)
+            
+            model_test = VULSAT(
+                gated_graph_conv_args=gated_graph_conv_args,
+                device=device,
+                d_model=d_model,
+                nhead=nhead,
+                hugging_path=hugging_path,
+                finetune_file=finetune_file,
+                bert_finetuned=args.bert_finetuned,
+                dropout=dropout
+            ).to(device)
+
+            bert_backbone_params = []
+            from_scratch_params = [] 
+
+            for name, param in model.named_parameters():
+                if name.startswith('bert_model'):
+                    bert_backbone_params.append(param)
+                else:
+                    from_scratch_params.append(param)
+
+            optimizer = torch.optim.AdamW([
+                {
+                    'params': bert_backbone_params, 
+                    'lr': 2e-5,          
+                    'weight_decay': 1e-4
+                },
+                {
+                    'params': from_scratch_params, 
+                    'lr': 1e-4,          
+                    'weight_decay': 1.3e-6
+                }
+            ])
+
         elif args.modeLM:
             finetune_file = Bertggnn.finetune_file
             hugging_path = Bertggnn.hugging_path
