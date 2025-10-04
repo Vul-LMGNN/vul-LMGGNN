@@ -15,7 +15,6 @@ class VULATLM(nn.Module):
     def __init__(
         self,
         gated_graph_conv_args,
-        use_cat,
         device,
         d_model=512,
         nhead=8,
@@ -29,8 +28,6 @@ class VULATLM(nn.Module):
         self.device = device
         self.d_model = d_model
         self.nhead = nhead
-        self.fusion_k = 0.5
-        self.use_cat = use_cat
 
         gnn_dim = gated_graph_conv_args["out_channels"]
         
@@ -46,7 +43,7 @@ class VULATLM(nn.Module):
             self.bert_model = AutoModel.from_pretrained(hugging_path).to(device)
             self.tokenizer = AutoTokenizer.from_pretrained(hugging_path)
         else:
-            print("[VULATLM] Loading BERT from: microsoft/codebert-base")
+            print("Using Bert from microsoft/codebert-base")
             self.bert_model = RobertaModel.from_pretrained("microsoft/codebert-base").to(device)
             self.tokenizer = RobertaTokenizer.from_pretrained("microsoft/codebert-base")
         
@@ -88,35 +85,21 @@ class VULATLM(nn.Module):
         self.norm_gnn_kv = nn.LayerNorm(d_model).to(device)
         self.dropout_bert = nn.Dropout(dropout).to(device)
         
-        if self.use_cat:
-            self.classifier = nn.Sequential(
-                nn.Linear(self.d_model * 2, self.d_model),
-                nn.LayerNorm(self.d_model),
-                nn.ReLU(),
-                nn.Dropout(0.3),
-                nn.Linear(self.d_model, 128),
-                nn.ReLU(),
-                nn.Dropout(0.3),
-                nn.Linear(128, 1)
-            ).to(device)
-        else:
-            self.classifier_gnn = nn.Sequential(
-                nn.Linear(d_model, 256), 
-                nn.ReLU(),
-                nn.Dropout(0.5),
-                nn.Linear(256, 1)
-            ).to(device)
-            
-            self.classifier_bert = nn.Sequential(
-                nn.Linear(d_model, 256),
-                nn.ReLU(),
-                nn.Dropout(0.5) ,
-                nn.Linear(256, 1)
-            ).to(device)
-
+        # Normalize pooled features before fusion (after cross-attention)
+        self.norm_gnn_final = nn.LayerNorm(d_model).to(device)
+        self.norm_bert_final = nn.LayerNorm(d_model).to(device)
         
-        print(f"[VULATLM] Use concatenation for fusion: {self.use_cat}")
-        print(f"[VULATLM] fusion_k: {self.fusion_k}")
+        self.classifier = nn.Sequential(
+            nn.Linear(self.d_model * 2, self.d_model),
+            nn.LayerNorm(self.d_model),
+            nn.ReLU(),
+            nn.Dropout(0.3),
+            nn.Linear(self.d_model, 128),
+            nn.ReLU(),
+            nn.Dropout(0.3),
+            nn.Linear(128, 1)
+        ).to(device)
+        
         print(f"[VULATLM] Dropout: {dropout}")
         print(f"[VULATLM] Model initialized successfully!")
         print(f"[VULATLM] Total parameters: {self.count_parameters():,}")
@@ -187,21 +170,14 @@ class VULATLM(nn.Module):
         bert_count = bert_mask_expanded.sum(dim=1).clamp(min=1e-9)
         bert_final = bert_sum / bert_count
         
-        if self.use_cat:            
-            # Fusion by concatenation
-            fused_vector = torch.cat([gnn_final, bert_final], dim=1)
-            
-            # Classification
-            logit = self.classifier(fused_vector)
-            return logit
-        else:
-            # Classification for each branch
-            gnn_logit = self.classifier_gnn(gnn_final)
-            bert_logit = self.classifier_bert(bert_final)
-            
-            # Fusion with learnable weight (in logit space)
-            fused_logit = self.fusion_k * gnn_logit + (1 - self.fusion_k) * bert_logit
-            return fused_logit
+        # Normalize each modality separately before fusion
+        norm_gnn_final = self.norm_gnn_final(gnn_final)
+        norm_bert_final = self.norm_bert_final(bert_final)
+        
+        fused_vector = torch.cat([norm_gnn_final, norm_bert_final], dim=1)
+        logit = self.classifier(fused_vector)
+        
+        return logit
 
     def save(self, path):
         """Save model checkpoint"""

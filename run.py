@@ -111,7 +111,6 @@ if __name__ == '__main__':
     parser.add_argument('-ef', '--export_features', action='store_true', help='Export graph features (JSONLines) for Reveal')
     parser.add_argument('-fo', '--feature_out', type=str, default='workspace/GGNNinput_graph_ggnn.jsonlines', help='Output JSONLines file path')
     parser.add_argument('--use_vulatlm', action='store_true', help='Use VULATLM model (cross-attention)')
-    parser.add_argument('--use_cat', action='store_true', help='Use concatenation for fusion in VULATLM')
     args = parser.parse_args()
 
     context = configs.Process()
@@ -190,14 +189,13 @@ if __name__ == '__main__':
     if args.train:
         # Select model based on the modeLM and use_vulatlm arguments
         if args.use_vulatlm:
-            # Use VULATLM model (cross-attention architecture)
             finetune_file = Bertggnn.finetune_file
             hugging_path = Bertggnn.hugging_path
             d_model = Bertggnn.model["d_model"]
             nhead = Bertggnn.model["nhead"]
             dropout = Bertggnn.model["dropout"]
             
-            model = VULSAT(
+            model = VULATLM(
                 gated_graph_conv_args=gated_graph_conv_args,
                 device=device,
                 d_model=d_model,
@@ -208,7 +206,7 @@ if __name__ == '__main__':
                 dropout=dropout
             ).to(device)
             
-            model_test = VULSAT(
+            model_test = VULATLM(
                 gated_graph_conv_args=gated_graph_conv_args,
                 device=device,
                 d_model=d_model,
@@ -219,11 +217,47 @@ if __name__ == '__main__':
                 dropout=dropout
             ).to(device)
 
-            optimizer = torch.optim.AdamW(
-                model.parameters(), 
-                lr=Bertggnn.learning_rate, 
-                weight_decay=Bertggnn.weight_decay
+            bert_params = (
+                list(model.bert_model.parameters()) + 
+                list(model.bert_q_proj.parameters()) +
+                list(model.bert_k_proj.parameters()) +
+                list(model.bert_v_proj.parameters()) +
+                list(model.norm_bert_q.parameters()) +
+                list(model.norm_bert_kv.parameters()) +
+                list(model.bert_enhancer.parameters()) +
+                list(model.norm_bert_final.parameters())
             )
+            
+            gnn_params = (
+                list(model.ggnn.parameters()) +
+                list(model.gnn_q_proj.parameters()) +
+                list(model.gnn_k_proj.parameters()) +
+                list(model.gnn_v_proj.parameters()) +
+                list(model.norm_gnn_q.parameters()) +
+                list(model.norm_gnn_kv.parameters()) +
+                list(model.gnn_enhancer.parameters()) +
+                list(model.norm_gnn_final.parameters())
+            )
+            
+            classifier_params = list(model.classifier.parameters())
+
+            optimizer = torch.optim.AdamW([
+                {
+                    'params': bert_params,
+                    'lr': 2e-5,
+                    'weight_decay': 1e-4
+                },
+                {
+                    'params': gnn_params,
+                    'lr': 1e-4,
+                    'weight_decay': 1.3e-6
+                },
+                {
+                    'params': classifier_params,
+                    'lr': 1e-4,
+                    'weight_decay': 1.3e-6
+                }
+            ])
             
         elif args.modeLM:
             finetune_file = Bertggnn.finetune_file
@@ -233,7 +267,7 @@ if __name__ == '__main__':
             model_test = BertGGCN(gated_graph_conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned).to(device)
 
             bert_params = list(model.bert_model.parameters()) + list(model.bert_normalizer.parameters())
-            gnn_params = list(model.ggnn.parameters()) + list(model.ggcn_normalizer.parameters())
+            gnn_params = list(model.ggnn.parameters()) + list(model.ggnn_normalizer.parameters())
             classifier_params = list(model.combined_classifier.parameters())
 
             optimizer = torch.optim.AdamW([
