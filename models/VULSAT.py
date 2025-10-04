@@ -55,6 +55,10 @@ class VULSAT(nn.Module):
         self.gnn_proj = nn.Linear(gnn_dim, d_model).to(device)
         self.bert_proj = nn.Linear(bert_dim, d_model).to(device)
         
+        # Normalize
+        self.norm_gnn_proj = nn.LayerNorm(d_model).to(device)
+        self.norm_bert_proj = nn.LayerNorm(d_model).to(device)
+        
         self.self_attn = nn.MultiheadAttention(
             embed_dim=d_model,
             num_heads=nhead,
@@ -68,11 +72,16 @@ class VULSAT(nn.Module):
             nn.GELU(),
             nn.Dropout(dropout),
             nn.Linear(d_ff, d_model),
-            nn.Dropout(dropout)
+            nn.Dropout(dropout)  # Thêm lại dropout cuối FFN
         ).to(device)
         
-        self.norm_attn = nn.LayerNorm(d_model).to(device)
-        self.norm_ffn = nn.LayerNorm(d_model).to(device)
+        # Normalize attention/ffn outputs
+        self.norm_attn_input = nn.LayerNorm(d_model).to(device)  # Normalize before attention
+        self.norm_attn_output = nn.LayerNorm(d_model).to(device)  # Normalize attn_output
+        self.norm_ffn_input = nn.LayerNorm(d_model).to(device)    # Normalize before FFN
+        self.norm_ffn_output = nn.LayerNorm(d_model).to(device)   # Normalize ffn_output
+        self.dropout_attn = nn.Dropout(dropout).to(device)
+        self.dropout_ffn = nn.Dropout(dropout).to(device)
         
         self.fusion_classifier = nn.Sequential(
             nn.Linear(d_model, d_model // 2),
@@ -112,25 +121,40 @@ class VULSAT(nn.Module):
         )
         bert_embeds = bert_outputs.last_hidden_state
 
-        gnn_projected = self.gnn_proj(gnn_embeds)
-        bert_projected = self.bert_proj(bert_embeds)
+        print("Mean of gnn_embeds:", gnn_embeds.mean(), "Std of gnn_embeds:", gnn_embeds.std())
+        print("Mean of bert_embeds:", bert_embeds.mean(), "Std of bert_embeds:", bert_embeds.std())
+
+        # Normalize after projection
+        gnn_projected = self.norm_gnn_proj(self.gnn_proj(gnn_embeds))
+        bert_projected = self.norm_bert_proj(self.bert_proj(bert_embeds))
         
         combined_sequence = torch.cat([gnn_projected, bert_projected], dim=1)
         combined_mask = torch.cat([gnn_mask, attention_mask.bool()], dim=1)
 
-        attn_input = self.norm_attn(combined_sequence)
+        print("Mean of gnn_projected:", gnn_projected.mean(), "Std of gnn_projected:", gnn_projected.std())
+        print("Mean of bert_projected:", bert_projected.mean(), "Std of bert_projected:", bert_projected.std())
+        print("Mean of combined_sequence:", combined_sequence.mean(), "Std of combined_sequence:", combined_sequence.std())
+
+        # Self-Attention Block (input already normalized from projection)
+        norm_for_attn = self.norm_attn_input(combined_sequence)
         attn_output, _ = self.self_attn(
-            query=attn_input,
-            key=attn_input,
-            value=attn_input,
+            query=norm_for_attn,
+            key=norm_for_attn,
+            value=norm_for_attn,
             key_padding_mask=~combined_mask,
             need_weights=False
         )
-        combined_sequence = combined_sequence + attn_output
+        # Normalize attention output + Dropout + Residual
+        print("Mean of attn_output:", attn_output.mean(), "Std of attn_output:", attn_output.std())
+        print("Mean of combined_sequence:", combined_sequence.mean(), "Std of combined_sequence:", combined_sequence.std())
+        combined_sequence = combined_sequence + self.dropout_attn(attn_output)
         
-        ffn_input = self.norm_ffn(combined_sequence)
+        # Pre-LN FFN Block
+        # 1. Normalize BEFORE ffn
+        ffn_input = self.norm_ffn_input(combined_sequence)
         ffn_output = self.ffn(ffn_input)
-        final_sequence = combined_sequence + ffn_output
+        # 2. Normalize FFN output + Dropout + Residual
+        final_sequence = combined_sequence + self.dropout_ffn(self.norm_ffn_output(ffn_output))
 
         mask_expanded = combined_mask.unsqueeze(-1).float()
         sequence_sum = (final_sequence * mask_expanded).sum(dim=1)
