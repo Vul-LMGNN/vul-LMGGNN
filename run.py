@@ -197,7 +197,6 @@ if __name__ == '__main__':
             
             model = VULATLM(
                 gated_graph_conv_args=gated_graph_conv_args,
-                use_cat=args.use_cat,
                 device=device,
                 d_model=d_model,
                 nhead=nhead,
@@ -209,7 +208,6 @@ if __name__ == '__main__':
             
             model_test = VULATLM(
                 gated_graph_conv_args=gated_graph_conv_args,
-                use_cat=args.use_cat,
                 device=device,
                 d_model=d_model,
                 nhead=nhead,
