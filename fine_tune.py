@@ -219,6 +219,7 @@ if  __name__ == '__main__':
     test_loader = Data.DataLoader(test_ds, batch_size=batch_size, shuffle=False)
 
     model = GraphCodeBertClassifier().to(device)
+    model_test = GraphCodeBertClassifier().to(device)
     if hasattr(model.backbone, 'gradient_checkpointing_enable'):
         model.backbone.gradient_checkpointing_enable()
         print("Gradient checkpointing enabled")
@@ -230,18 +231,16 @@ if  __name__ == '__main__':
     best_f1 = -1.0
     best_epoch = -1
 
-    # print(f"Starting training for {NUM_EPOCHS} epochs with batch_size={batch_size}...")
-    # for epoch in range(1, NUM_EPOCHS + 1):
-    #     train(model, device, train_loader, optimizer, epoch)
-    #     acc, precision, recall, f1 = val(model, device, val_loader)
-    #     model_name = SAVE_PREFIX + f'epoch_{epoch}.pt'
-    #     if f1 > best_f1:
-    #         best_f1 = f1
-    #         best_epoch = epoch
-    #         torch.save(model.state_dict(), finetune_file)
-    #     print("acc is: {:.4f}\n".format(acc))
+    print(f"Starting training for {NUM_EPOCHS} epochs with batch_size={batch_size}...")
+    for epoch in range(1, NUM_EPOCHS + 1):
+        train(model, device, train_loader, optimizer, epoch)
+        acc, precision, recall, f1 = val(model, device, val_loader)
+        if f1 > best_f1:
+            best_f1 = f1
+            best_epoch = epoch
+            torch.save(model.state_dict(), finetune_file)
+        print("acc is: {:.4f}\n".format(acc))
 
     print(f"Training completed. Testing best model from epoch {best_epoch} (F1={best_f1:.4f})...")
-    model_test = GraphCodeBertClassifier().to(device)
     model_test.load_state_dict(torch.load(finetune_file, map_location=device))
     test(model_test, device, test_loader)

@@ -5,7 +5,6 @@ from torch_geometric.nn import global_mean_pool
 from torch_geometric.nn.conv import GatedGraphConv
 
 from transformers import AutoModel, AutoTokenizer
-from transformers import RobertaTokenizer, RobertaModel
 
 from models.layers import encode_input
 from utils.data.helper import convert_pt_to_hf
@@ -18,17 +17,17 @@ class BertGGCN(nn.Module):
         self.ggnn = GatedGraphConv(**gated_graph_conv_args).to(device)
         self.device = device
         
-        if not os.path.exists(hugging_path):
-            convert_pt_to_hf(finetune_file, hugging_path)
+        # if not os.path.exists(hugging_path):
+        #     convert_pt_to_hf(finetune_file, hugging_path)
             
         if bert_finetuned:
             print("Using Bert from hugging face:", finetune_file)
             self.bert_model = AutoModel.from_pretrained(hugging_path).to(device)
             self.tokenizer = AutoTokenizer.from_pretrained(hugging_path)
         else:
-            print("Using Bert from microsoft/codebert-base")
-            self.bert_model = RobertaModel.from_pretrained("microsoft/codebert-base").to(device)
-            self.tokenizer = RobertaTokenizer.from_pretrained("microsoft/codebert-base")
+            print(f"Using Bert from microsoft/graphcodebert-base")
+            self.bert_model = AutoModel.from_pretrained('microsoft/graphcodebert-base').to(device)
+            self.tokenizer = AutoTokenizer.from_pretrained('microsoft/graphcodebert-base')
 
         ggnn_out_dim = gated_graph_conv_args["out_channels"]
         bert_out_dim = self.bert_model.config.hidden_size
