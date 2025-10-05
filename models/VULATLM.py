@@ -44,13 +44,12 @@ class VULATLM(nn.Module):
             self.bert_model = AutoModel.from_pretrained(hugging_path).to(device)
         else:
             hf_model_name = model_config['model_name']
-            print(f"Using Bert from {hf_model_name}")
+            print(f"[VULATLM] Using Bert from {hf_model_name}")
             self.bert_model = AutoModel.from_pretrained(hf_model_name).to(device)
         
         bert_dim = self.bert_model.config.hidden_size
         print(f"[VULATLM] BERT initialized: {bert_dim} dims")
         print(f"[VULATLM] Cross-Attention: d_model={d_model}, nhead={nhead}")
-        print(f"[VULATLM] FFN blocks: d_ff={d_model*4}")
         
         # Direction 1: GNN → BERT
         self.gnn_q_proj = nn.Linear(gnn_dim, d_model).to(device)
@@ -67,8 +66,6 @@ class VULATLM(nn.Module):
         # LayerNorm for GNN branch
         self.norm_gnn_q = nn.LayerNorm(d_model).to(device)
         self.norm_bert_kv = nn.LayerNorm(d_model).to(device)
-        self.norm_ffn_gnn_input = nn.LayerNorm(d_model).to(device)
-        self.dropout_ffn_gnn = nn.Dropout(dropout).to(device)
         self.dropout_gnn = nn.Dropout(dropout).to(device)
         
         # Direction 2: BERT → GNN
@@ -86,26 +83,7 @@ class VULATLM(nn.Module):
         # LayerNorm for BERT branch
         self.norm_bert_q = nn.LayerNorm(d_model).to(device)
         self.norm_gnn_kv = nn.LayerNorm(d_model).to(device)
-        self.norm_ffn_bert_input = nn.LayerNorm(d_model).to(device)
-        self.dropout_ffn_bert = nn.Dropout(dropout).to(device)
         self.dropout_bert = nn.Dropout(dropout).to(device)
-        
-        # FFN blocks for each branch after cross-attention
-        d_ff = d_model * 4
-        
-        self.ffn_gnn = nn.Sequential(
-            nn.Linear(d_model, d_ff),
-            nn.GELU(),
-            nn.Dropout(dropout),
-            nn.Linear(d_ff, d_model)
-        ).to(device)
-
-        self.ffn_bert = nn.Sequential(
-            nn.Linear(d_model, d_ff),
-            nn.GELU(),
-            nn.Dropout(dropout),
-            nn.Linear(d_ff, d_model)
-        ).to(device)
         
         # Normalize pooled features before fusion (after cross-attention)
         self.norm_gnn_final = nn.LayerNorm(d_model).to(device)
@@ -180,24 +158,15 @@ class VULATLM(nn.Module):
         )
         bert_enhanced = bert_q + self.dropout_bert(bert_enhanced_attn)
 
-        # FFN blocks for each branch
-        ffn_gnn_input = self.norm_ffn_gnn_input(gnn_enhanced)
-        ffn_gnn_output = self.ffn_gnn(ffn_gnn_input)
-        gnn_processed = gnn_enhanced + self.dropout_ffn_gnn(ffn_gnn_output)
-
-        ffn_bert_input = self.norm_ffn_bert_input(bert_enhanced)
-        ffn_bert_output = self.ffn_bert(ffn_bert_input)
-        bert_processed = bert_enhanced + self.dropout_ffn_bert(ffn_bert_output)
-
-        # Pooling: GNN (use processed sequences)
+        # Pooling: GNN
         gnn_mask_expanded = gnn_mask.unsqueeze(-1).float()
-        gnn_sum = (gnn_processed * gnn_mask_expanded).sum(dim=1)
+        gnn_sum = (gnn_enhanced * gnn_mask_expanded).sum(dim=1)
         gnn_count = gnn_mask_expanded.sum(dim=1).clamp(min=1e-9)
         gnn_final = gnn_sum / gnn_count
         
-        # Pooling: BERT (use processed sequences)
+        # Pooling: BERT
         bert_mask_expanded = attention_mask.unsqueeze(-1).float()
-        bert_sum = (bert_processed * bert_mask_expanded).sum(dim=1)
+        bert_sum = (bert_enhanced * bert_mask_expanded).sum(dim=1)
         bert_count = bert_mask_expanded.sum(dim=1).clamp(min=1e-9)
         bert_final = bert_sum / bert_count
         
