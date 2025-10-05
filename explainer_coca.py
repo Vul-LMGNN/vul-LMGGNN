@@ -42,7 +42,7 @@ if __name__ == "__main__":
     alp=0.5,
     )
 
-    num_samples = 2000
+    num_samples = 10
     print(f"--- Chạy CocaExplainer trên {num_samples} functions ---")
 
     with open("data/raw/function.json", 'r') as f:
@@ -83,16 +83,16 @@ if __name__ == "__main__":
                 original_prediction_class = (original_prediction > 0.5).float()
             
             print(f"\n--- Function {global_sample_idx+1}/{num_samples} ---")
-            print(f"Original prediction: {original_prediction.item():.4f}")
-            print(f"Original class: {test_data.y.item()}")
-        
+            print(f" prediction: {original_prediction.item():.4f}")
+            print(f" label: {test_data.y.item()}")
+
             if not vulnerable_lines:
                 print("no GT, skipping explanation")
+                print(f"\n{'='*80}")
+
                 global_sample_idx += 1
                 continue
-        
-            print("Model predicts vulnerability, running explainer...")
-            
+                    
             combined_edge_index = torch.cat([
                 test_data.ast_edge_index, 
                 test_data.cfg_edge_index, 
@@ -121,13 +121,10 @@ if __name__ == "__main__":
                 'node_tokens': node_tokens
             }
             
-            print("="*50)
-            # print(f'checkkkk: {collector["node_tokens"]}')
 
             lines = raw_func_string.split('\n')
 
             if node_tokens is None:
-                # Tạo kết quả rỗng để không làm sai lệch index
                 all_line_scores_results.append({
                     'idx': global_sample_idx,
                     'func': raw_func_string,
@@ -161,13 +158,9 @@ if __name__ == "__main__":
 
             final_line_scores = [sum(scores) for scores in line_scores]
 
-            print("\n--- XONG MAP ---")
-
             metrics_result = None
-            if vulnerable_lines is not None and len(vulnerable_lines) > 0:
-                # Model dự đoán có lỗ hổng + GT có lỗ hổng → Đánh giá XAI quality
+            if vulnerable_lines is not None:
                 if isinstance(vulnerable_lines, list):
-                    # Convert 1-based line numbers to 0-based for internal processing
                     gt_vulnerable_lines = set([line - 1 for line in vulnerable_lines if line > 0])
                 else:
                     gt_vulnerable_lines = set([vulnerable_lines - 1]) if vulnerable_lines > 0 else set()
@@ -188,7 +181,6 @@ if __name__ == "__main__":
                 miou = len(intersection) / len(union) if len(union) > 0 else 0
                 
                 metrics_result = {
-                    'xai_type': 'model_correct_gt_has_vul',
                     'msp': msp,
                     'msr': msr, 
                     'miou': miou,
@@ -197,7 +189,7 @@ if __name__ == "__main__":
                     'intersection': [line + 1 for line in intersection]  # Convert back to 1-based for output
                 }
                 
-                print(f"\n--- XAI METRICS (Model correct, GT has vulnerability) ---")
+                print(f"\n--- XAI METRICS ---")
                 print(f"MSP (Precision): {msp:.4f}")
                 print(f"MSR (Recall): {msr:.4f}")
                 print(f"MIoU: {miou:.4f}")
@@ -205,89 +197,68 @@ if __name__ == "__main__":
                 print(f"Predicted Vulnerable Lines: {sorted(predicted_vulnerable_lines)}")
                 print(f"Intersection: {sorted(intersection)}")
             else:
-                # Model dự đoán có lỗ hổng + GT không có lỗ hổng → Model sai, XAI vô nghĩa
-                metrics_result = {
-                    'xai_type': 'model_wrong_gt_no_vul',
-                    'msp': None,
-                    'msr': None, 
-                    'miou': None,
-                    'gt_vulnerable_lines': [],
-                    'predicted_vulnerable_lines': [],
-                    'intersection': []
-                }
-                print(f"\n--- XAI MEANINGLESS (Model wrong, GT has no vulnerability) ---")
-                print("Model predicts vulnerability but GT has none - XAI explanation is meaningless")
+                metrics_result = None
+                print(f"\n--- XAI SKIPPED (GT has no vulnerability) ---")
 
             all_line_scores_results.append({
-                'idx': global_sample_idx,
+                'idx': global_sample_idx + 1,
                 'func': raw_func_string,
-                'scores': final_line_scores,
+                'scores': {i+1: score for i, score in enumerate(final_line_scores)},
                 'metrics': metrics_result
             })
             print("="*80)
             
             global_sample_idx += 1 
 
-    # Phân loại metrics theo XAI type
-    meaningful_metrics = [result['metrics'] for result in all_line_scores_results 
-                         if result['metrics'] is not None and result['metrics'].get('xai_type') == 'model_correct_gt_has_vul']
-    meaningless_metrics = [result['metrics'] for result in all_line_scores_results 
-                          if result['metrics'] is not None and result['metrics'].get('xai_type') == 'model_wrong_gt_no_vul']
+    all_metrics = [result['metrics'] for result in all_line_scores_results if result['metrics'] is not None]
     
     print(f"\n{'='*80}")
     print(f"TỔNG KẾT XAI EVALUATION:")
     print(f"Total samples processed: {len(all_line_scores_results)}")
-    print(f"Meaningful XAI samples (model correct, GT has vul): {len(meaningful_metrics)}")
-    print(f"Meaningless XAI samples (model wrong, GT no vul): {len(meaningless_metrics)}")
+    print(f"XAI samples (GT has vul): {len(all_metrics)}")
     
-    if meaningful_metrics:
-        avg_msp = sum(m['msp'] for m in meaningful_metrics) / len(meaningful_metrics)
-        avg_msr = sum(m['msr'] for m in meaningful_metrics) / len(meaningful_metrics)
-        avg_miou = sum(m['miou'] for m in meaningful_metrics) / len(meaningful_metrics)
+    if all_metrics:
+        avg_msp = sum(m['msp'] for m in all_metrics) / len(all_metrics)
+        avg_msr = sum(m['msr'] for m in all_metrics) / len(all_metrics)
+        avg_miou = sum(m['miou'] for m in all_metrics) / len(all_metrics)
         
-        print(f"\nXAI QUALITY METRICS (chỉ tính cho meaningful samples):")
+        print(f"\nXAI QUALITY METRICS:")
         print(f"Average MSP (Precision): {avg_msp:.4f}")
         print(f"Average MSR (Recall): {avg_msr:.4f}")
         print(f"Average MIoU: {avg_miou:.4f}")
     else:
-        print(f"\nKhông có meaningful XAI samples để đánh giá")
+        print(f"\nKhông có XAI samples để đánh giá")
     
     print(f"{'='*80}")
 
     with open("line_scores.json", 'w') as f_out:
         json.dump(all_line_scores_results, f_out, indent=4)
 
-    # ===== Tổng hợp kết quả cuối để phục vụ báo cáo =====
     try:
         import os
         from datetime import datetime
         import csv
 
-        os.makedirs("workspace", exist_ok=True)
-
         summary = {
             "timestamp": datetime.now().isoformat(),
             "num_samples_requested": num_samples,
             "num_samples_processed": len(all_line_scores_results),
-            "num_meaningful_xai": len(meaningful_metrics),
-            "num_meaningless_xai": len(meaningless_metrics),
+            "num_xai_samples": len(all_metrics),
             "averages": {
-                "msp": (sum(m['msp'] for m in meaningful_metrics) / len(meaningful_metrics)) if meaningful_metrics else None,
-                "msr": (sum(m['msr'] for m in meaningful_metrics) / len(meaningful_metrics)) if meaningful_metrics else None,
-                "miou": (sum(m['miou'] for m in meaningful_metrics) / len(meaningful_metrics)) if meaningful_metrics else None,
+                "msp": (sum(m['msp'] for m in all_metrics) / len(all_metrics)) if all_metrics else None,
+                "msr": (sum(m['msr'] for m in all_metrics) / len(all_metrics)) if all_metrics else None,
+                "miou": (sum(m['miou'] for m in all_metrics) / len(all_metrics)) if all_metrics else None,
             }
         }
 
-        with open("workspace/explainer_summary.json", "w", encoding="utf-8") as fsum:
+        with open("workspace/coca/explainer_summary.json", "w", encoding="utf-8") as fsum:
             json.dump(summary, fsum, indent=4, ensure_ascii=False)
 
-        # Ghi CSV theo sample cho dễ phân tích ngoại bảng
         csv_rows = []
         for item in all_line_scores_results:
             metrics = item.get("metrics") or {}
             csv_rows.append({
                 "idx": item.get("idx"),
-                "xai_type": metrics.get("xai_type"),
                 "msp": metrics.get("msp"),
                 "msr": metrics.get("msr"),
                 "miou": metrics.get("miou"),
@@ -296,20 +267,18 @@ if __name__ == "__main__":
                 "intersection_count": len(metrics.get("intersection", [])) if metrics else 0,
             })
 
-        with open("workspace/explainer_metrics.csv", "w", newline="", encoding="utf-8") as fcsv:
-            writer = csv.DictWriter(fcsv, fieldnames=["idx", "xai_type", "msp", "msr", "miou", "gt_count", "pred_count", "intersection_count"])
+        with open("workspace/coca/explainer_metrics.csv", "w", newline="", encoding="utf-8") as fcsv:
+            writer = csv.DictWriter(fcsv, fieldnames=["idx", "msp", "msr", "miou", "gt_count", "pred_count", "intersection_count"])
             writer.writeheader()
             writer.writerows(csv_rows)
 
         print("\nĐã ghi báo cáo tổng hợp:")
-        print("- workspace/explainer_summary.json")
-        print("- workspace/explainer_metrics.csv")
+        print("- workspace/coca/explainer_summary.json")
+        print("- workspace/coca/explainer_metrics.csv")
     except Exception as e:
         print(f"Không thể ghi file tổng hợp: {e}")
 
-    # ===== Xuất 10 mẫu tốt nhất và 10 mẫu tệ nhất (theo MIoU) kèm code và dòng dễ tổn thương =====
     try:
-        # Lọc các sample có metrics
         ranked = []
         for item in all_line_scores_results:
             metrics = item.get("metrics")
@@ -321,31 +290,16 @@ if __name__ == "__main__":
                 "msp": metrics.get("msp"),
                 "msr": metrics.get("msr"),
                 "miou": metrics.get("miou"),
-                "xai_type": metrics.get("xai_type"),
                 "gt_vulnerable_lines": metrics.get("gt_vulnerable_lines", []),
                 "predicted_vulnerable_lines": metrics.get("predicted_vulnerable_lines", []),
                 "intersection": metrics.get("intersection", []),
             })
 
         if ranked:
-            # Lấy meaningful XAI samples để xếp hạng
-            meaningful_ranked = [r for r in ranked if r.get("xai_type") == "model_correct_gt_has_vul"]
-            # Lấy meaningless XAI samples để xếp hạng
-            meaningless_ranked = [r for r in ranked if r.get("xai_type") == "model_wrong_gt_no_vul"]
-            
-            if meaningful_ranked:
-                ranked_sorted = sorted(meaningful_ranked, key=lambda r: (r["miou"] if r["miou"] is not None else -1.0), reverse=True)
-                best_k = ranked_sorted[:10]  # Top 10 best
-                worst_k = list(reversed(ranked_sorted))[:10]  # Top 10 worst
-            else:
-                best_k = []
-                worst_k = []
-                
-            if meaningless_ranked:
-                meaningless_sorted = sorted(meaningless_ranked, key=lambda r: (r["miou"] if r["miou"] is not None else -1.0), reverse=True)
-                meaningless_k = meaningless_sorted[:10]  # Top 10 meaningless
-            else:
-                meaningless_k = []
+            # Xếp hạng các sample
+            ranked_sorted = sorted(ranked, key=lambda r: (r["miou"] if r["miou"] is not None else -1.0), reverse=True)
+            best_k = ranked_sorted[:10]  # Top 10 best
+            worst_k = list(reversed(ranked_sorted))[:10]  # Top 10 worst
 
             def enrich(sample):
                 func_text = sample["func"] or ""
@@ -377,19 +331,15 @@ if __name__ == "__main__":
 
             best_payload = [enrich(s) for s in best_k]
             worst_payload = [enrich(s) for s in worst_k]
-            meaningless_payload = [enrich(s) for s in meaningless_k]
 
-            with open("workspace/explainer_top_best.json", "w", encoding="utf-8") as fbest:
+            with open("workspace/coca/explainer_top_best.json", "w", encoding="utf-8") as fbest:
                 json.dump(best_payload, fbest, indent=4, ensure_ascii=False)
-            with open("workspace/explainer_top_worst.json", "w", encoding="utf-8") as fworst:
+            with open("workspace/coca/explainer_top_worst.json", "w", encoding="utf-8") as fworst:
                 json.dump(worst_payload, fworst, indent=4, ensure_ascii=False)
-            with open("workspace/explainer_top_meaningless.json", "w", encoding="utf-8") as fmeaningless:
-                json.dump(meaningless_payload, fmeaningless, indent=4, ensure_ascii=False)
 
             print("\nĐã ghi xếp hạng mẫu:")
-            print("- workspace/explainer_top_best.json (top 10 MIoU cao)")
-            print("- workspace/explainer_top_worst.json (bottom 10 MIoU thấp)")
-            print("- workspace/explainer_top_meaningless.json (top 10 meaningless XAI)")
+            print("- workspace/coca/explainer_top_best.json (top 10 MIoU cao)")
+            print("- workspace/coca/explainer_top_worst.json (bottom 10 MIoU thấp)")
 
             # Bản đọc tay: TXT có đánh số dòng và gắn nhãn GT/PRED/INTERSECT
             def render_text_report(items):
@@ -419,19 +369,15 @@ if __name__ == "__main__":
                     blocks.append("\n".join(header + shown))
                 return "\n\n" + ("="*80) + "\n\n".join(blocks) + "\n\n" + ("="*80) + "\n"
 
-            with open("workspace/explainer_top_best.txt", "w", encoding="utf-8") as fbest_txt:
+            with open("workspace/coca/explainer_top_best.txt", "w", encoding="utf-8") as fbest_txt:
                 fbest_txt.write("TOP 10 BEST (by MIoU)\n")
                 fbest_txt.write(render_text_report(best_payload))
-            with open("workspace/explainer_top_worst.txt", "w", encoding="utf-8") as fworst_txt:
+            with open("workspace/coca/explainer_top_worst.txt", "w", encoding="utf-8") as fworst_txt:
                 fworst_txt.write("TOP 10 WORST (by MIoU)\n")
                 fworst_txt.write(render_text_report(worst_payload))
-            with open("workspace/explainer_top_meaningless.txt", "w", encoding="utf-8") as fmeaningless_txt:
-                fmeaningless_txt.write("TOP 10 MEANINGLESS XAI (by MIoU)\n")
-                fmeaningless_txt.write(render_text_report(meaningless_payload))
 
-            print("- workspace/explainer_top_best.txt (bản đọc tay)")
-            print("- workspace/explainer_top_worst.txt (bản đọc tay)")
-            print("- workspace/explainer_top_meaningless.txt (bản đọc tay)")
+            print("- workspace/coca/explainer_top_best.txt (bản đọc tay)")
+            print("- workspace/coca/explainer_top_worst.txt (bản đọc tay)")
         else:
             print("\nKhông có mẫu nào có metrics để xếp hạng.")
     except Exception as e:
