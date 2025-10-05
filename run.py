@@ -117,17 +117,27 @@ if __name__ == '__main__':
     args = parser.parse_args()
 
     context = configs.Process()
+    Bertggnn = configs.BertGGNN()
     split_dir = PATHS.split
-    input_dataset = loads(PATHS.input)
+    gated_graph_conv_args = Bertggnn.model["gated_graph_conv_args"]
+    emb_size = Bertggnn.model["emb_size"]
+    model_config = configs.MODEL_CONFIGS[args.model_type]
     
     if args.model_type == 'none':
         print("Not using tokenizer")
         tokenizer = None
     else:
-        model_type = configs.MODEL_CONFIGS.get(args.model_type)
-        tokenizer_name = model_type.get('tokenizer_name')
+        finetune_file = os.path.join(
+            os.path.dirname(Bertggnn.finetune_file),
+            f"{model_config['finetune_suffix']}_finetune.pt"
+        )
+        hugging_path = Bertggnn.hugging_path
+        
+        tokenizer_name = model_config.get('tokenizer_name')
         tokenizer = AutoTokenizer.from_pretrained(tokenizer_name)
         print(f"Using tokenizer: {tokenizer_name}")
+
+    input_dataset = loads(PATHS.input)
 
     if check_split_exists(split_dir):
         train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = load_split_datasets(split_dir, input_dataset, tokenizer=tokenizer)
@@ -138,10 +148,6 @@ if __name__ == '__main__':
     train_loader, val_loader, test_loader, test_short_loader, test_long_loader = list(
         map(lambda x: x.get_loader(context.batch_size, shuffle=context.shuffle),
             [train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset]))
-
-    Bertggnn = configs.BertGGNN()
-    gated_graph_conv_args = Bertggnn.model["gated_graph_conv_args"]
-    emb_size = Bertggnn.model["emb_size"]
 
     # Chọn GPU rảnh nhất
     gpu_id, gpus_info = get_free_gpu()
@@ -159,8 +165,6 @@ if __name__ == '__main__':
         os.makedirs(os.path.dirname(args.feature_out), exist_ok=True)
         
         if args.use_vulatlm:
-            finetune_file = Bertggnn.finetune_file
-            hugging_path = Bertggnn.hugging_path
             d_model = Bertggnn.model["d_model"]
             nhead = Bertggnn.model["nhead"]
             dropout = Bertggnn.model["dropout"]
@@ -174,11 +178,10 @@ if __name__ == '__main__':
                 finetune_file=finetune_file,
                 bert_finetuned=args.bert_finetuned,
                 dropout=dropout,
-                export_feature=True
+                export_feature=True,
+                model_config=model_config
             ).to(device)
         elif args.use_vulsat:
-            finetune_file = Bertggnn.finetune_file
-            hugging_path = Bertggnn.hugging_path
             d_model = Bertggnn.model["d_model"]
             nhead = Bertggnn.model["nhead"]
             dropout = Bertggnn.model["dropout"]
@@ -192,16 +195,15 @@ if __name__ == '__main__':
                 finetune_file=finetune_file,
                 bert_finetuned=args.bert_finetuned,
                 dropout=dropout,
-                export_feature=True
+                export_feature=True,
+                model_config=model_config
             ).to(device)
         elif args.modeLM:
-            finetune_file = Bertggnn.finetune_file
-            hugging_path = Bertggnn.hugging_path
-
             feature_model = BertGGCN(
                 gated_graph_conv_args, emb_size, device, 
                 hugging_path, finetune_file, args.bert_finetuned,
-                export_feature=True
+                export_feature=True,
+                model_config=model_config
             ).to(device)
         else:
             feature_model = Devign1(gated_graph_conv_args, device, export_feature=True).to(device)
@@ -242,8 +244,6 @@ if __name__ == '__main__':
     if args.train:
         # Select model based on the modeLM and use_vulatlm arguments
         if args.use_vulatlm:
-            finetune_file = Bertggnn.finetune_file
-            hugging_path = Bertggnn.hugging_path
             d_model = Bertggnn.model["d_model"]
             nhead = Bertggnn.model["nhead"]
             dropout = Bertggnn.model["dropout"]
@@ -256,7 +256,8 @@ if __name__ == '__main__':
                 hugging_path=hugging_path,
                 finetune_file=finetune_file,
                 bert_finetuned=args.bert_finetuned,
-                dropout=dropout
+                dropout=dropout,
+                model_config=model_config
             ).to(device)
             
             model_test = VULATLM(
@@ -267,7 +268,8 @@ if __name__ == '__main__':
                 hugging_path=hugging_path,
                 finetune_file=finetune_file,
                 bert_finetuned=args.bert_finetuned,
-                dropout=dropout
+                dropout=dropout,
+                model_config=model_config
             ).to(device)
 
             bert_backbone_params = []
@@ -292,8 +294,6 @@ if __name__ == '__main__':
                 }
             ])
         elif args.use_vulsat:
-            finetune_file = Bertggnn.finetune_file
-            hugging_path = Bertggnn.hugging_path
             d_model = Bertggnn.model["d_model"]
             nhead = Bertggnn.model["nhead"]
             dropout = Bertggnn.model["dropout"]
@@ -306,7 +306,8 @@ if __name__ == '__main__':
                 hugging_path=hugging_path,
                 finetune_file=finetune_file,
                 bert_finetuned=args.bert_finetuned,
-                dropout=dropout
+                dropout=dropout,
+                model_config=model_config
             ).to(device)
             
             model_test = VULSAT(
@@ -317,7 +318,8 @@ if __name__ == '__main__':
                 hugging_path=hugging_path,
                 finetune_file=finetune_file,
                 bert_finetuned=args.bert_finetuned,
-                dropout=dropout
+                dropout=dropout,
+                model_config=model_config
             ).to(device)
 
             bert_backbone_params = []
@@ -343,11 +345,8 @@ if __name__ == '__main__':
             ])
 
         elif args.modeLM:
-            finetune_file = Bertggnn.finetune_file
-            hugging_path = Bertggnn.hugging_path
-            
-            model = BertGGCN(gated_graph_conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned).to(device)
-            model_test = BertGGCN(gated_graph_conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned).to(device)
+            model = BertGGCN(gated_graph_conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned, model_config=model_config).to(device)
+            model_test = BertGGCN(gated_graph_conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned, model_config=model_config).to(device)
 
             bert_backbone_params = []
             from_scratch_params = [] 

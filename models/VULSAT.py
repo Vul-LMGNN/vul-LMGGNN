@@ -21,7 +21,8 @@ class VULSAT(nn.Module):
         finetune_file=None,
         bert_finetuned=False,
         dropout=0.3,
-        export_feature=False
+        export_feature=False,
+        model_config=None
     ):
         super(VULSAT, self).__init__()
         
@@ -36,14 +37,15 @@ class VULSAT(nn.Module):
         
         if hugging_path and not os.path.exists(hugging_path) and finetune_file:
             print(f"[VULSAT] Converting checkpoint to HuggingFace format...")
-            convert_pt_to_hf(finetune_file, hugging_path)
+            convert_pt_to_hf(finetune_file, hugging_path, model_config)
         
         if bert_finetuned and hugging_path:
             print(f"[VULSAT] Loading fine-tuned BERT from: {finetune_file}")
             self.bert_model = AutoModel.from_pretrained(hugging_path).to(device)
         else:
-            print(f"Using Bert from microsoft/graphcodebert-base")
-            self.bert_model = AutoModel.from_pretrained('microsoft/graphcodebert-base').to(device)
+            hf_model_name = model_config['model_name']
+            print(f"Using Bert from {hf_model_name}")
+            self.bert_model = AutoModel.from_pretrained(hf_model_name).to(device)
         
         bert_dim = self.bert_model.config.hidden_size
         print(f"[VULSAT] BERT initialized: {bert_dim} dims")
