@@ -3,7 +3,7 @@
         "learning_rate" : 1e-4,
         "weight_decay" : 1.3e-6,
         "loss_lambda" : 1.3e-6,
-        "finetune_file": "data/model/GraphCodeBERT_finetune_best.pt",
+        "finetune_file": "data/model/",
         "hugging_path": "data/model/graphcodebert_finetune_hf",
         "model": {
             "gated_graph_conv_args": {"out_channels" : 256, "num_layers" : 3, "aggr" : "add", "bias": true},

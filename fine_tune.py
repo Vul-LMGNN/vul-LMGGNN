@@ -8,8 +8,6 @@ from transformers import AutoTokenizer
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
 from tqdm import tqdm
 from argparse import ArgumentParser
-from models.BERT import BertClassifier
-from models.CodeT5p import CodeT5pClassifier
 from utils.figure.plot import plot_confusion_matrix, plot_roc_curve
 import configs
 from utils.data.helper import loads, check_split_exists
