@@ -7,8 +7,6 @@
 #SBATCH --mem-per-gpu=40GB
 #SBATCH --time=72:00:00
 
-129,804,033
-
 nvidia-smi --query-gpu=index,memory.total,memory.used,memory.free --format=csv,noheader,nounits
 
 eval "$(conda shell.bash hook)"
@@ -18,9 +16,9 @@ echo "GPU Slurm cấp cho job này là (theo Slurm mapping): $CUDA_VISIBLE_DEVIC
 echo "Thông tin tiến trình GPU hiện tại:"
 nvidia-smi
 
-nohup python -u run.py -t -m -p "data/model/lm-scratch.pt" > lm-scratch.txt 2>&1 &
-nohup python -u run.py -t --use_vulsat -p data/model/vulsat.pt > vulsat.log 2>&1 &
-nohup python -u run.py --export_features -m -p "data/model/collab-not-fine-tune2.pt" > collab-export-not-ft.log 2>&1 &
-nohup python -u fine_tune.py > finetune.log 2>&1 &
+nohup python -u run.py -t -m -p "data/model/lm-scratch.pt" > test-lm-scratch.txt 2>&1 &
+nohup python -u run.py -t -bf --use_vulsat -p data/model/vulsat-ft.pt > vulsat-ft.log 2>&1 &
+nohup python -u run.py --export_features --use_vulsat -p "data/model/vulsat.pt" > export-vulsat.log 2>&1 &
+nohup python -u fine_tune-2.py > finetune-2.log 2>&1 &
 
 ps -ef | grep run.py

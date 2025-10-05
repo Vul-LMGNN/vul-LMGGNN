@@ -393,9 +393,9 @@ if __name__ == '__main__':
                 early_stopping += 1
                 print(f"Early stopping counter: {early_stopping}/{patience}")
                 
-            # if early_stopping >= patience:
-            #     print(f"\n⚠ Early stopping triggered at epoch {epoch}")
-            #     break
+            if early_stopping >= patience:
+                print(f"\n⚠ Early stopping triggered at epoch {epoch}")
+                break
             print()
             
         print(f"\nTraining finished! Best F1: {best_f1:.4f}")

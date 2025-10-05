@@ -34,9 +34,9 @@ class VULSAT(nn.Module):
         
         self.ggnn = GatedGraphConv(**gated_graph_conv_args).to(device)
         
-        # if hugging_path and not os.path.exists(hugging_path) and finetune_file:
-        #     print(f"[VULSAT] Converting checkpoint to HuggingFace format...")
-        #     convert_pt_to_hf(finetune_file, hugging_path)
+        if hugging_path and not os.path.exists(hugging_path) and finetune_file:
+            print(f"[VULSAT] Converting checkpoint to HuggingFace format...")
+            convert_pt_to_hf(finetune_file, hugging_path)
         
         if bert_finetuned and hugging_path:
             print(f"[VULSAT] Loading fine-tuned BERT from: {finetune_file}")
