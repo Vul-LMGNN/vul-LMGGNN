@@ -109,7 +109,7 @@ if __name__ == '__main__':
     parser.add_argument('-t', '--train', action='store_true', help='Specify the mode for Train')
     parser.add_argument('-ef', '--export_features', action='store_true', help='Export graph features (JSONLines) for Reveal')
     parser.add_argument('-fo', '--feature_out', type=str, default='workspace/GGNNinput_graph_ggnn.jsonlines', help='Output JSONLines file path')
-    parser.add_argument('--use_vulatlm', action='store_true', help='Use VULATLM model (cross-attention)')
+    parser.add_argument('--use_vulat', action='store_true', help='Use VULATLM model (cross-attention)')
     parser.add_argument('--use_vulsat', action='store_true', help='Use VULSAT model (self-attention)')
     parser.add_argument('--model_type', type=str, default='none', 
                         choices=['graphcodebert', 'codebert', 'codet5p', 'codet5p-770m'],
@@ -164,7 +164,7 @@ if __name__ == '__main__':
     if args.export_features:
         os.makedirs(os.path.dirname(args.feature_out), exist_ok=True)
         
-        if args.use_vulatlm:
+        if args.use_vulat:
             d_model = Bertggnn.model["d_model"]
             nhead = Bertggnn.model["nhead"]
             dropout = Bertggnn.model["dropout"]
@@ -242,8 +242,8 @@ if __name__ == '__main__':
         raise SystemExit(0)
 
     if args.train:
-        # Select model based on the modeLM and use_vulatlm arguments
-        if args.use_vulatlm:
+        # Select model based on the modeLM and use_vulat arguments
+        if args.use_vulat:
             d_model = Bertggnn.model["d_model"]
             nhead = Bertggnn.model["nhead"]
             dropout = Bertggnn.model["dropout"]
@@ -386,7 +386,7 @@ if __name__ == '__main__':
         PATH = args.path
         losses = []
         early_stopping = 0
-        patience = 10
+        patience = 15
 
         print(f"\nStarting training for {NUM_EPOCHS} epochs...")
         print(f"Model will be saved to: {PATH}\n")
