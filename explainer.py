@@ -96,9 +96,8 @@ if __name__ == "__main__":
             print(f"Original prediction: {original_prediction.item():.4f}")
             print(f"Original class: {test_data.y.item()}")
         
-            # Chỉ chạy explainer khi model dự đoán có lỗ hổng
-            if original_prediction <= 0.5 or not vulnerable_lines:
-                print("Model predicts no vulnerability, skipping explanation")
+            if not vulnerable_lines:
+                print("no GT, skipping explanation")
                 global_sample_idx += 1
                 continue
         
