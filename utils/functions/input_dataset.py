@@ -30,8 +30,8 @@ class InputDataset(TorchDataset):
         row = self.dataset.iloc[index]
         data = row.input
         if self.input_ids is not None:
-            data.input_ids = self.input_ids[index]
-            data.attention_mask = self.attention_mask[index]
+            data.input_ids = self.input_ids[index].unsqueeze(0)
+            data.attention_mask = self.attention_mask[index].unsqueeze(0)
         return data
 
     def get_loader(self, batch_size, shuffle=True):
