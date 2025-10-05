@@ -47,7 +47,12 @@ class VULATLM(nn.Module):
             print(f"[VULATLM] Using Bert from {hf_model_name}")
             self.bert_model = AutoModel.from_pretrained(hf_model_name).to(device)
         
-        bert_dim = self.bert_model.config.hidden_size
+        # Detect encoder-decoder models (e.g., T5/CodeT5+)
+        self.is_encoder_decoder = hasattr(self.bert_model, 'encoder')
+        if self.is_encoder_decoder:
+            bert_dim = self.bert_model.encoder.config.d_model
+        else:
+            bert_dim = self.bert_model.config.hidden_size
         print(f"[VULATLM] BERT initialized: {bert_dim} dims")
         print(f"[VULATLM] Cross-Attention: d_model={d_model}, nhead={nhead}")
         
@@ -123,12 +128,20 @@ class VULATLM(nn.Module):
         
         # Extract semantic features 
         input_ids, attention_mask = data.input_ids, data.attention_mask
-        bert_outputs = self.bert_model(
-            input_ids=input_ids,
-            attention_mask=attention_mask,
-            return_dict=True
-        )
-        bert_embeds = bert_outputs.last_hidden_state
+        if self.is_encoder_decoder:
+            encoder_outputs = self.bert_model.encoder(
+                input_ids=input_ids,
+                attention_mask=attention_mask,
+                return_dict=True
+            )
+            bert_embeds = encoder_outputs.last_hidden_state
+        else:
+            bert_outputs = self.bert_model(
+                input_ids=input_ids,
+                attention_mask=attention_mask,
+                return_dict=True
+            )
+            bert_embeds = bert_outputs.last_hidden_state
 
         # Cross-attention: GNN → BERT
         gnn_q = self.gnn_q_proj(gnn_embeds)
