@@ -1,21 +1,49 @@
 import os
-import random
 import subprocess
 import numpy as np
 import torch
-import torch as th
 import torch.nn.functional as F
 import torch.utils.data as Data
 from transformers import AutoTokenizer
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
 from tqdm import tqdm
-from models.GraphCodeBERT import GraphCodeBertClassifier
+from argparse import ArgumentParser
+from models.BERT import BertClassifier
+from models.CodeT5p import CodeT5pClassifier
 from utils.figure.plot import plot_confusion_matrix, plot_roc_curve
 import configs
 from utils.data.helper import loads, check_split_exists
 from utils.data.input import train_val_test_split, load_split_datasets
 
 torch.manual_seed(2020)
+
+# Model configurations
+MODEL_CONFIGS = {
+    'graphcodebert': {
+        'model_name': 'microsoft/graphcodebert-base',
+        'tokenizer_name': 'microsoft/graphcodebert-base',
+        'classifier_class': BertClassifier,
+        'finetune_suffix': 'graphcodebert'
+    },
+    'codebert': {
+        'model_name': 'microsoft/codebert-base',
+        'tokenizer_name': 'microsoft/codebert-base',
+        'classifier_class': BertClassifier,
+        'finetune_suffix': 'codebert'
+    },
+    'codet5p': {
+        'model_name': 'Salesforce/codet5p-220m',
+        'tokenizer_name': 'Salesforce/codet5p-220m',
+        'classifier_class': CodeT5pClassifier,
+        'finetune_suffix': 'codet5p'
+    },
+    'codet5p-770m': {
+        'model_name': 'Salesforce/codet5p-770m',
+        'tokenizer_name': 'Salesforce/codet5p-770m',
+        'classifier_class': CodeT5pClassifier,
+        'finetune_suffix': 'codet5p_770m'
+    }
+}
 
 def encode_input(text, tokenizer, max_length: int = 128):
     input = tokenizer(text, max_length=max_length, truncation=True, padding='max_length', return_tensors='pt')
@@ -152,9 +180,22 @@ def get_free_gpu():
     return best_gpu["id"], gpus
 
 if  __name__ == '__main__':
+    parser = ArgumentParser(description='Fine-tune Language Models for Vulnerability Detection')
+    parser.add_argument('--model_type', type=str, default='graphcodebert', 
+                        choices=['graphcodebert', 'codebert', 'codet5p', 'codet5p-770m'],
+                        help='Model type to fine-tune')
+    args = parser.parse_args()
+    
     PATHS = configs.Paths()
     Bertggnn = configs.BertGGNN()
     context = configs.Process()
+    
+    # Get model config
+    model_config = MODEL_CONFIGS[args.model_type]
+    print(f"\n{'='*60}")
+    print(f"Fine-tuning Model: {args.model_type.upper()}")
+    print(f"Model Name: {model_config['model_name']}")
+    print(f"{'='*60}\n")
     
     # Chọn GPU rảnh nhất
     gpu_id, gpus_info = get_free_gpu()
@@ -191,24 +232,13 @@ if  __name__ == '__main__':
     test_nums = test_df.index.tolist()
 
     batch_size = context.batch_size
-    tokenizer = AutoTokenizer.from_pretrained('microsoft/graphcodebert-base')
+    tokenizer = AutoTokenizer.from_pretrained(model_config['tokenizer_name'])
+    print(f"Tokenizer loaded: {model_config['tokenizer_name']}")
 
     print("Encoding input data...")
     train_input_ids, train_attention_mask = encode_input(train_data, tokenizer)
     val_input_ids, val_attention_mask = encode_input(val_data, tokenizer)
     test_input_ids, test_attention_mask = encode_input(test_data, tokenizer)
-
-    train_input_ids = train_input_ids.to(device)
-    val_input_ids = val_input_ids.to(device)
-    test_input_ids = test_input_ids.to(device)
-    
-    train_attention_mask = train_attention_mask.to(device)
-    val_attention_mask = val_attention_mask.to(device)
-    test_attention_mask = test_attention_mask.to(device)
-
-    train_labels = train_labels.to(device)
-    val_labels = val_labels.to(device)
-    test_labels = test_labels.to(device)
 
     train_ds = CustomDataset(train_input_ids, train_attention_mask, train_labels, train_nums)
     val_ds = CustomDataset(val_input_ids, val_attention_mask, val_labels, val_nums)
@@ -218,20 +248,28 @@ if  __name__ == '__main__':
     val_loader = Data.DataLoader(val_ds, batch_size=batch_size, shuffle=False)
     test_loader = Data.DataLoader(test_ds, batch_size=batch_size, shuffle=False)
 
-    model = GraphCodeBertClassifier().to(device)
-    model_test = GraphCodeBertClassifier().to(device)
+    # Create model based on selected type
+    ModelClass = model_config['classifier_class']
+    model = ModelClass(model_name=model_config['model_name'], device=device).to(device)
+    model_test = ModelClass(model_name=model_config['model_name'], device=device).to(device)
+    
     if hasattr(model.backbone, 'gradient_checkpointing_enable'):
         model.backbone.gradient_checkpointing_enable()
         print("Gradient checkpointing enabled")
 
     optimizer = torch.optim.AdamW(model.parameters(), lr=2e-5, weight_decay=1e-4)
 
-    NUM_EPOCHS = 10
-    finetune_file = Bertggnn.finetune_file
+    NUM_EPOCHS = context.epochs
+    # Create model-specific checkpoint filename
+    finetune_file = os.path.join(
+        os.path.dirname(Bertggnn.finetune_file),
+        f"{model_config['finetune_suffix']}_finetune.pt"
+    )
     best_f1 = -1.0
     best_epoch = -1
 
     print(f"Starting training for {NUM_EPOCHS} epochs with batch_size={batch_size}...")
+    print(f"Model checkpoint will be saved to: {finetune_file}")
     for epoch in range(1, NUM_EPOCHS + 1):
         train(model, device, train_loader, optimizer, epoch)
         acc, precision, recall, f1 = val(model, device, val_loader)
