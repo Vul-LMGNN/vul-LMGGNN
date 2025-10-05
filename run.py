@@ -15,6 +15,7 @@ from models.VULSAT import VULSAT
 from test import test
 from utils.data.helper import check_split_exists, loads
 from utils.data.input import train_val_test_split, load_split_datasets
+from transformers import AutoTokenizer
 from utils.figure.plot import plot_validation_loss
 from utils.functions.input_dataset import InputDataset
 
@@ -110,16 +111,28 @@ if __name__ == '__main__':
     parser.add_argument('-fo', '--feature_out', type=str, default='workspace/GGNNinput_graph_ggnn.jsonlines', help='Output JSONLines file path')
     parser.add_argument('--use_vulatlm', action='store_true', help='Use VULATLM model (cross-attention)')
     parser.add_argument('--use_vulsat', action='store_true', help='Use VULSAT model (self-attention)')
+    parser.add_argument('--model_type', type=str, default='none', 
+                        choices=['graphcodebert', 'codebert', 'codet5p', 'codet5p-770m'],
+                        help='Model type to use')
     args = parser.parse_args()
 
     context = configs.Process()
     split_dir = PATHS.split
     input_dataset = loads(PATHS.input)
     
-    if check_split_exists(split_dir):
-        train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = load_split_datasets(split_dir, input_dataset)
+    if args.model_type == 'none':
+        print("Not using tokenizer")
+        tokenizer = None
     else:
-        train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = train_val_test_split(input_dataset, shuffle=context.shuffle, save_path=split_dir)
+        model_type = configs.MODEL_CONFIGS.get(args.model_type)
+        tokenizer_name = model_type.get('tokenizer_name')
+        tokenizer = AutoTokenizer.from_pretrained(tokenizer_name)
+        print(f"Using tokenizer: {tokenizer_name}")
+
+    if check_split_exists(split_dir):
+        train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = load_split_datasets(split_dir, input_dataset, tokenizer=tokenizer)
+    else:
+        train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = train_val_test_split(input_dataset, shuffle=context.shuffle, save_path=split_dir, tokenizer=tokenizer)
     
     # Create DataLoaders
     train_loader, val_loader, test_loader, test_short_loader, test_long_loader = list(

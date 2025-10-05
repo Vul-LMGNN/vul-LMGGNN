@@ -17,34 +17,6 @@ from utils.data.input import train_val_test_split, load_split_datasets
 
 torch.manual_seed(2020)
 
-# Model configurations
-MODEL_CONFIGS = {
-    'graphcodebert': {
-        'model_name': 'microsoft/graphcodebert-base',
-        'tokenizer_name': 'microsoft/graphcodebert-base',
-        'classifier_class': BertClassifier,
-        'finetune_suffix': 'graphcodebert'
-    },
-    'codebert': {
-        'model_name': 'microsoft/codebert-base',
-        'tokenizer_name': 'microsoft/codebert-base',
-        'classifier_class': BertClassifier,
-        'finetune_suffix': 'codebert'
-    },
-    'codet5p': {
-        'model_name': 'Salesforce/codet5p-220m',
-        'tokenizer_name': 'Salesforce/codet5p-220m',
-        'classifier_class': CodeT5pClassifier,
-        'finetune_suffix': 'codet5p'
-    },
-    'codet5p-770m': {
-        'model_name': 'Salesforce/codet5p-770m',
-        'tokenizer_name': 'Salesforce/codet5p-770m',
-        'classifier_class': CodeT5pClassifier,
-        'finetune_suffix': 'codet5p_770m'
-    }
-}
-
 def encode_input(text, tokenizer, max_length: int = 128):
     input = tokenizer(text, max_length=max_length, truncation=True, padding='max_length', return_tensors='pt')
     return input.input_ids, input.attention_mask
@@ -191,7 +163,7 @@ if  __name__ == '__main__':
     context = configs.Process()
     
     # Get model config
-    model_config = MODEL_CONFIGS[args.model_type]
+    model_config = configs.MODEL_CONFIGS[args.model_type]
     print(f"\n{'='*60}")
     print(f"Fine-tuning Model: {args.model_type.upper()}")
     print(f"Model Name: {model_config['model_name']}")

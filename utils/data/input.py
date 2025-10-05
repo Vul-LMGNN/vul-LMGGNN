@@ -34,7 +34,7 @@ def split_long_short_test(test_true, test_false):
     return test_short, test_long
 
 
-def train_val_test_split(data_frame: pd.DataFrame, shuffle=True, save_path=None):
+def train_val_test_split(data_frame: pd.DataFrame, shuffle=True, save_path=None, tokenizer=None, max_length: int = 128):
     print("Splitting Dataset")
 
     false = data_frame[data_frame.target == 0]
@@ -73,16 +73,16 @@ def train_val_test_split(data_frame: pd.DataFrame, shuffle=True, save_path=None)
         print(f"Saved split indices to {save_path}")
 
     # Wrap into InputDataset for runtime usage (in-memory)
-    train_input = InputDataset(train)
-    val_input = InputDataset(val)
-    test_input = InputDataset(test)
-    test_short_input = InputDataset(test_short)
-    test_long_input = InputDataset(test_long)
+    train_input = InputDataset(train, tokenizer, max_length)
+    val_input = InputDataset(val, tokenizer, max_length)
+    test_input = InputDataset(test, tokenizer, max_length)
+    test_short_input = InputDataset(test_short, tokenizer, max_length)
+    test_long_input = InputDataset(test_long, tokenizer, max_length)
 
     return train_input, val_input, test_input, test_short_input, test_long_input
 
 
-def load_split_datasets(path, dataset):
+def load_split_datasets(path, dataset, tokenizer=None, max_length: int = 128):
     print(f"Loading split datasets from {path}")
     indices = load_split_indices(path, 'split_idx.pkl')
 
@@ -95,5 +95,10 @@ def load_split_datasets(path, dataset):
     test_short_df = by_idx(indices['short'])
     test_long_df = by_idx(indices['long'])
 
-    return (InputDataset(train_df), InputDataset(val_df), InputDataset(test_df),
-            InputDataset(test_short_df), InputDataset(test_long_df))
+    return (
+        InputDataset(train_df, tokenizer, max_length),
+        InputDataset(val_df, tokenizer, max_length),
+        InputDataset(test_df, tokenizer, max_length),
+        InputDataset(test_short_df, tokenizer, max_length),
+        InputDataset(test_long_df, tokenizer, max_length)
+    )
