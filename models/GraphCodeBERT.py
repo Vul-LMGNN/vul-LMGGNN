@@ -24,3 +24,10 @@ class GraphCodeBertClassifier(nn.Module):
 
     def load(self, path):
         self.load_state_dict(torch.load(path)) 
+
+
+class Arg:
+    def __init__(self):
+        self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+        self.model_path = 'data/model/bert_da_fine-tuned.pt'
+        self.batch_size = 16
