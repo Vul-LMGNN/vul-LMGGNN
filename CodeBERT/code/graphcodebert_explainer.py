@@ -19,10 +19,10 @@ import transformers
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
 sys.path.insert(0, project_root)
 
-from models.GraphCodeBERT import GraphCodeBertClassifier
+from models.BERT import BertClassifier
 
 
-class GraphCodeBertModelWithXAI(GraphCodeBertClassifier):
+class GraphCodeBertModelWithXAI(BertClassifier):
     """Extend GraphCodeBertClassifier to return hidden_states and attentions for XAI"""
     
     def forward(self, input_ids, attention_mask):
