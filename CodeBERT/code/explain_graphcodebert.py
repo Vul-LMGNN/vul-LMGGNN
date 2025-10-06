@@ -1,3 +1,4 @@
+from argparse import ArgumentParser
 import json
 import time
 import pickle
@@ -5,13 +6,11 @@ import sys
 import os
 import pandas as pd
 
-# Add parent directory to path to import project modules
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')))
-
-import configs
+from transformers import AutoTokenizer
 from graphcodebert_explainer import GraphCodeBertExplainerModel, Arg
 from lit_nlp.components import gradient_maps
 
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')))
 
 start_time = time.time()
 
@@ -51,23 +50,26 @@ def get_data_from_project(num_samples=1):
 
 
 if __name__ == "__main__":
-    # Load data using project's data loading pipeline
-    inputs = get_data_from_project(num_samples=1)  # Set num_samples=10 for testing
-    
-    # Initialize model and args
-    args = Arg()
-    
+    parser: ArgumentParser = ArgumentParser()
+    parser.add_argument('--model_path', type=str, default='workspace/part-2/finetune/graphcodebert_finetune.pt', help='Path to the trained model checkpoint')    
+    arg_terminal = parser.parse_args()
+
+    arg = Arg()
+    arg.model_path = arg_terminal.model_path
+
     # Load GraphCodeBERT model
     model = GraphCodeBertExplainerModel()
-    model.load_model(args.model_path)
+    model.load_model(arg_terminal.model_path)
     print(f"Model loaded successfully!")
+
+    inputs = get_data_from_project(num_samples=1)  # Set num_samples=10 for testing
     
     # Initialize Integrated Gradients explainer
     ig = gradient_maps.IntegratedGradients()
         
     # Run XAI in batches
     ig_results = []
-    batch_size = args.batch_size
+    batch_size = arg.batch_size
     
     for i in range(0, len(inputs), batch_size):
         batch_end = min(i + batch_size, len(inputs))
@@ -100,8 +102,6 @@ if __name__ == "__main__":
     print("\n" + "="*80)
     print("MAPPING TOKEN GRADIENTS TO LINE SCORES...")
     print("="*80)
-    
-    from transformers import AutoTokenizer
     
     # Initialize tokenizer (same as used in explainer)
     tokenizer = AutoTokenizer.from_pretrained('microsoft/graphcodebert-base')

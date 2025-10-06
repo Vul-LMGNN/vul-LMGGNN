@@ -48,11 +48,11 @@ class GraphCodeBertExplainerModel(lit_model.Model):
     LABELS = [0, 1]  # non-vulnerable, vulnerable
     compute_grads: bool = True
     
-    def __init__(self, model_name='microsoft/graphcodebert-base'):
+    def __init__(self, model_name='microsoft/graphcodebert-base', device=None):
         self.model_name = model_name
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
         self.model = GraphCodeBertModelWithXAI(model_name)
-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.device = device
         
     def load_model(self, checkpoint_path):
         """Load model checkpoint"""
@@ -200,16 +200,3 @@ class Arg:
         self.model_path = 'data/model/bert_da_fine-tuned.pt'
         self.test_data_file = None  # Optional, can be set if needed
         self.batch_size = 128
-
-
-def main():
-    """Test the explainer"""
-    args = Arg()
-    model = GraphCodeBertExplainerModel()
-    model.load_model(args.model_path)
-    print("GraphCodeBERT Explainer Model loaded successfully!")
-    print(f"Device: {args.device}")
-
-
-if __name__ == "__main__":
-    main()
