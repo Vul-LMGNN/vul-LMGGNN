@@ -47,12 +47,14 @@ class VULATLM(nn.Module):
             print(f"[VULATLM] Using Bert from {hf_model_name}")
             self.bert_model = AutoModel.from_pretrained(hf_model_name).to(device)
         
-        # Detect encoder-decoder models (e.g., T5/CodeT5+)
-        self.is_encoder_decoder = hasattr(self.bert_model, 'encoder')
+        # Detect encoder-decoder models (e.g., T5, CodeT5)
+        self.is_encoder_decoder = hasattr(self.bert_model, 'encoder') and hasattr(self.bert_model, 'decoder')
+
         if self.is_encoder_decoder:
-            bert_dim = self.bert_model.encoder.config.d_model
+            bert_dim = self.bert_model.config.d_model  # Dành cho T5 / CodeT5
         else:
-            bert_dim = self.bert_model.config.hidden_size
+            bert_dim = self.bert_model.config.hidden_size  # Dành cho BERT / RoBERTa / GraphCodeBERT
+
         print(f"[VULATLM] BERT initialized: {bert_dim} dims")
         print(f"[VULATLM] Cross-Attention: d_model={d_model}, nhead={nhead}")
         

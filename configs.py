@@ -158,7 +158,7 @@ class BertGGNN(Config):
 # Model configurations
 MODEL_CONFIGS = {
     'graphcodebert': {
-        'model_name': 'microsoft/graphcodebert-base',
+        'model_name': './models_cache/graphcodebert',
         'tokenizer_name': 'microsoft/graphcodebert-base',
         'classifier_class': BertClassifier,
         'finetune_suffix': 'graphcodebert'
@@ -170,13 +170,13 @@ MODEL_CONFIGS = {
         'finetune_suffix': 'codebert'
     },
     'codet5p': {
-        'model_name': 'Salesforce/codet5p-220m',
+        'model_name': './models_cache/codet5p-220m',
         'tokenizer_name': 'Salesforce/codet5p-220m',
         'classifier_class': CodeT5pClassifier,
         'finetune_suffix': 'codet5p'
     },
     'codet5p-770m': {
-        'model_name': 'Salesforce/codet5p-770m',
+        'model_name': './models_cache/codet5p-770m',
         'tokenizer_name': 'Salesforce/codet5p-770m',
         'classifier_class': CodeT5pClassifier,
         'finetune_suffix': 'codet5p_770m'

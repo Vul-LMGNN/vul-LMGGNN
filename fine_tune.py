@@ -166,24 +166,15 @@ if  __name__ == '__main__':
     print(f"Fine-tuning Model: {args.model_type.upper()}")
     print(f"Model Name: {model_config['model_name']}")
     print(f"{'='*60}\n")
-    
-    # Chọn GPU rảnh nhất
-    gpu_id, gpus_info = get_free_gpu()
-    print("Tình trạng tất cả GPU hiện tại:")
-    for g in gpus_info:
-        print(f"GPU {g['id']}: total={g['total']} MB, used={g['used']} MB, free={g['free']} MB")
-    print("\nChọn GPU có nhiều VRAM trống nhất:", gpu_id)
-    device = torch.device(f"cuda:{gpu_id}" if torch.cuda.is_available() else "cpu")
-    print("Torch device =", device)
 
     input_df = loads(PATHS.input)
     print(f"Total samples: {len(input_df)}")
 
     split_dir = PATHS.split
     if check_split_exists(split_dir):
-        train_dataset, val_dataset, test_dataset, _, _ = load_split_datasets(split_dir, input_df)
+        train_dataset, val_dataset, test_dataset, _, _ = load_split_datasets(split_dir, input_df, tokenizer=None)
     else:
-        train_dataset, val_dataset, test_dataset, _, _ = train_val_test_split(input_df, shuffle=context.shuffle, save_path=split_dir)
+        train_dataset, val_dataset, test_dataset, _, _ = train_val_test_split(input_df, shuffle=context.shuffle, save_path=split_dir, tokenizer=None)
 
     train_df = train_dataset.dataset
     val_df = val_dataset.dataset
@@ -217,6 +208,15 @@ if  __name__ == '__main__':
     train_loader = Data.DataLoader(train_ds, batch_size=batch_size, shuffle=True)
     val_loader = Data.DataLoader(val_ds, batch_size=batch_size, shuffle=False)
     test_loader = Data.DataLoader(test_ds, batch_size=batch_size, shuffle=False)
+    
+    # Chọn GPU rảnh nhất
+    gpu_id, gpus_info = get_free_gpu()
+    print("Tình trạng tất cả GPU hiện tại:")
+    for g in gpus_info:
+        print(f"GPU {g['id']}: total={g['total']} MB, used={g['used']} MB, free={g['free']} MB")
+    print("\nChọn GPU có nhiều VRAM trống nhất:", gpu_id)
+    device = torch.device(f"cuda:{gpu_id}" if torch.cuda.is_available() else "cpu")
+    print("Torch device =", device)
 
     # Create model based on selected type
     ModelClass = model_config['classifier_class']
@@ -229,7 +229,7 @@ if  __name__ == '__main__':
 
     optimizer = torch.optim.AdamW(model.parameters(), lr=2e-5, weight_decay=1e-4)
 
-    NUM_EPOCHS = context.epochs
+    NUM_EPOCHS = 10
     # Create model-specific checkpoint filename
     finetune_file = os.path.join(
         os.path.dirname(Bertggnn.finetune_file),
@@ -238,16 +238,16 @@ if  __name__ == '__main__':
     best_f1 = -1.0
     best_epoch = -1
 
-    print(f"Starting training for {NUM_EPOCHS} epochs with batch_size={batch_size}...")
-    print(f"Model checkpoint will be saved to: {finetune_file}")
-    for epoch in range(1, NUM_EPOCHS + 1):
-        train(model, device, train_loader, optimizer, epoch)
-        acc, precision, recall, f1 = val(model, device, val_loader)
-        if f1 > best_f1:
-            best_f1 = f1
-            best_epoch = epoch
-            torch.save(model.state_dict(), finetune_file)
-        print("acc is: {:.4f}\n".format(acc))
+    # print(f"Starting training for {NUM_EPOCHS} epochs with batch_size={batch_size}...")
+    # print(f"Model checkpoint will be saved to: {finetune_file}")
+    # for epoch in range(1, NUM_EPOCHS + 1):
+    #     train(model, device, train_loader, optimizer, epoch)
+    #     acc, precision, recall, f1 = val(model, device, val_loader)
+    #     if f1 > best_f1:
+    #         best_f1 = f1
+    #         best_epoch = epoch
+    #         torch.save(model.state_dict(), finetune_file)
+    #     print("acc is: {:.4f}\n".format(acc))
 
     print(f"Training completed. Testing best model from epoch {best_epoch} (F1={best_f1:.4f})...")
     model_test.load_state_dict(torch.load(finetune_file, map_location=device))
