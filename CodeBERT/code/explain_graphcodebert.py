@@ -450,5 +450,3 @@ if __name__ == "__main__":
         print(f"Error saving top/bottom samples: {e}")
 
 
-
-    #------------ logic for mapping line score to raw code below ------------
