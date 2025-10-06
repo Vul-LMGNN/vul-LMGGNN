@@ -47,7 +47,12 @@ class VULSAT(nn.Module):
             print(f"Using Bert from {hf_model_name}")
             self.bert_model = AutoModel.from_pretrained(hf_model_name).to(device)
         
-        bert_dim = self.bert_model.config.hidden_size
+        # Detect encoder-decoder models (e.g., T5, CodeT5)
+        self.is_encoder_decoder = hasattr(self.bert_model, 'encoder') and hasattr(self.bert_model, 'decoder')
+        if self.is_encoder_decoder:
+            bert_dim = self.bert_model.config.d_model  # T5/CodeT5
+        else:
+            bert_dim = self.bert_model.config.hidden_size  # BERT-like
         print(f"[VULSAT] BERT initialized: {bert_dim} dims")
         print(f"[VULSAT] Self-Attention: d_model={d_model}, nhead={nhead}")
         print(f"[VULSAT] Dropout: {dropout}")
@@ -105,12 +110,20 @@ class VULSAT(nn.Module):
         x_gnn = self.ggnn(x_in, edge_index)
             
         input_ids, attention_mask = data.input_ids, data.attention_mask
-        bert_outputs = self.bert_model(
-            input_ids=input_ids,
-            attention_mask=attention_mask,
-            return_dict=True
-        )
-        bert_embeds = bert_outputs.last_hidden_state
+        if self.is_encoder_decoder:
+            encoder_outputs = self.bert_model.encoder(
+                input_ids=input_ids,
+                attention_mask=attention_mask,
+                return_dict=True
+            )
+            bert_embeds = encoder_outputs.last_hidden_state
+        else:
+            bert_outputs = self.bert_model(
+                input_ids=input_ids,
+                attention_mask=attention_mask,
+                return_dict=True
+            )
+            bert_embeds = bert_outputs.last_hidden_state
 
         # 1. GNN Summary Token: Pool all GNN nodes into single vector
         gnn_summary_vec = global_mean_pool(x_gnn, data.batch)  # [B, gnn_dim]
