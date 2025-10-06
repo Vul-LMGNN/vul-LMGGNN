@@ -64,12 +64,12 @@ class GraphCodeBertExplainerModel(lit_model.Model):
     def predict_minibatch(self, inputs):
         """Predict and compute gradients for XAI"""
         
-        # Encode input texts
+        # Encode input texts (use 400 max_length to match notebook format)
         encoded_input = self.tokenizer.batch_encode_plus(
             [ex["sentence"] for ex in inputs],
             return_tensors="pt",
             add_special_tokens=True,
-            max_length=512,
+            max_length=400,  # Match notebook: 398 content tokens + <s> + </s>
             padding="longest",
             truncation="longest_first"
         )
