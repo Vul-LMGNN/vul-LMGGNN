@@ -1,0 +1,351 @@
+nohup: ignoring input
+Using tokenizer: Salesforce/codet5p-220m
+<class 'pandas.core.frame.DataFrame'>
+Index: 977 entries, 1 to 1002
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   977 non-null    object
+ 1   target  977 non-null    int64 
+ 2   func    977 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.1 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 968 entries, 10046 to 11047
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   968 non-null    object
+ 1   target  968 non-null    int64 
+ 2   func    968 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.0 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 963 entries, 11048 to 12055
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   963 non-null    object
+ 1   target  963 non-null    int64 
+ 2   func    963 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 1.9 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 979 entries, 12056 to 13060
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   979 non-null    object
+ 1   target  979 non-null    int64 
+ 2   func    979 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.0 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 1016 entries, 13061 to 14065
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   1016 non-null   object
+ 1   target  1016 non-null   int64 
+ 2   func    1016 non-null   object
+dtypes: int64(1), object(2)
+memory usage: 2.6 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 953 entries, 14066 to 15070
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   953 non-null    object
+ 1   target  953 non-null    int64 
+ 2   func    953 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 1.9 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 975 entries, 15071 to 16076
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   975 non-null    object
+ 1   target  975 non-null    int64 
+ 2   func    975 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.0 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 973 entries, 16077 to 17080
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   973 non-null    object
+ 1   target  973 non-null    int64 
+ 2   func    973 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 1.9 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 993 entries, 17081 to 18084
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   993 non-null    object
+ 1   target  993 non-null    int64 
+ 2   func    993 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.2 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 1002 entries, 18085 to 19085
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   1002 non-null   object
+ 1   target  1002 non-null   int64 
+ 2   func    1002 non-null   object
+dtypes: int64(1), object(2)
+memory usage: 2.1 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 1029 entries, 19086 to 20092
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   1029 non-null   object
+ 1   target  1029 non-null   int64 
+ 2   func    1029 non-null   object
+dtypes: int64(1), object(2)
+memory usage: 3.3 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 980 entries, 1003 to 2004
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   980 non-null    object
+ 1   target  980 non-null    int64 
+ 2   func    980 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.2 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 992 entries, 20093 to 21096
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   992 non-null    object
+ 1   target  992 non-null    int64 
+ 2   func    992 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.3 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 985 entries, 21097 to 22102
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   985 non-null    object
+ 1   target  985 non-null    int64 
+ 2   func    985 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.6 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 992 entries, 22103 to 23105
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   992 non-null    object
+ 1   target  992 non-null    int64 
+ 2   func    992 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.3 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 993 entries, 23106 to 24107
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   993 non-null    object
+ 1   target  993 non-null    int64 
+ 2   func    993 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.1 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 985 entries, 24108 to 25113
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   985 non-null    object
+ 1   target  985 non-null    int64 
+ 2   func    985 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.1 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 957 entries, 25114 to 26115
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   957 non-null    object
+ 1   target  957 non-null    int64 
+ 2   func    957 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 1.9 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 969 entries, 26116 to 27119
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   969 non-null    object
+ 1   target  969 non-null    int64 
+ 2   func    969 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.0 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 197 entries, 27120 to 27317
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   197 non-null    object
+ 1   target  197 non-null    int64 
+ 2   func    197 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 466.2 KB
+<class 'pandas.core.frame.DataFrame'>
+Index: 978 entries, 2005 to 3005
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   978 non-null    object
+ 1   target  978 non-null    int64 
+ 2   func    978 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.1 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 983 entries, 3006 to 4008
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   983 non-null    object
+ 1   target  983 non-null    int64 
+ 2   func    983 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.2 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 986 entries, 4009 to 5015
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   986 non-null    object
+ 1   target  986 non-null    int64 
+ 2   func    986 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.1 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 971 entries, 5016 to 6020
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   971 non-null    object
+ 1   target  971 non-null    int64 
+ 2   func    971 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 1.8 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 993 entries, 6021 to 7025
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   993 non-null    object
+ 1   target  993 non-null    int64 
+ 2   func    993 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.5 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 969 entries, 7026 to 8031
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   969 non-null    object
+ 1   target  969 non-null    int64 
+ 2   func    969 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.0 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 972 entries, 8032 to 9041
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   972 non-null    object
+ 1   target  972 non-null    int64 
+ 2   func    972 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 1.9 MB
+<class 'pandas.core.frame.DataFrame'>
+Index: 991 entries, 9042 to 10045
+Data columns (total 3 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   input   991 non-null    object
+ 1   target  991 non-null    int64 
+ 2   func    991 non-null    object
+dtypes: int64(1), object(2)
+memory usage: 2.3 MB
+Loading split datasets from data/split/
+Encoding with tokenizer: Salesforce/codet5p-220m (max_length=128)
+Encoding with tokenizer: Salesforce/codet5p-220m (max_length=128)
+Encoding with tokenizer: Salesforce/codet5p-220m (max_length=128)
+Encoding with tokenizer: Salesforce/codet5p-220m (max_length=128)
+Encoding with tokenizer: Salesforce/codet5p-220m (max_length=128)
+Tình trạng tất cả GPU hiện tại:
+GPU 0: total=81920 MB, used=55265 MB, free=25785 MB
+GPU 1: total=81920 MB, used=47953 MB, free=33097 MB
+GPU 2: total=81920 MB, used=58396 MB, free=22654 MB
+GPU 3: total=81920 MB, used=77826 MB, free=3224 MB
+GPU 4: total=81920 MB, used=61793 MB, free=19257 MB
+GPU 5: total=81920 MB, used=73267 MB, free=7783 MB
+GPU 6: total=81920 MB, used=63163 MB, free=17887 MB
+GPU 7: total=81920 MB, used=64687 MB, free=16363 MB
+
+Chọn GPU có nhiều VRAM trống nhất: 1
+Torch device = cuda:1
+[VULSAT] Converting checkpoint to HuggingFace format...
+Using Bert from ./models_cache/codet5p-220m
+[VULSAT] BERT initialized: 768 dims
+[VULSAT] Self-Attention: d_model=512, nhead=8
+[VULSAT] Dropout: 0.3
+[VULSAT] Model initialized successfully!
+[VULSAT] Total parameters: 227,284,737
+Using Bert from ./models_cache/codet5p-220m
+[VULSAT] BERT initialized: 768 dims
+[VULSAT] Self-Attention: d_model=512, nhead=8
+[VULSAT] Dropout: 0.3
+[VULSAT] Model initialized successfully!
+[VULSAT] Total parameters: 227,284,737
+
+Starting training for 150 epochs...
+Model will be saved to: data/model/vulsat-codet5p.pt
+
+Training Epoch 1:   0%|          | 0/1336 [00:00<?, ?it/s]Training Epoch 1:   0%|          | 0/1336 [00:03<?, ?it/s]
+Traceback (most recent call last):
+  File "/data2/inseclab/HuuNhien/vul-LMGGNN/run.py", line 395, in <module>
+    train(model, device, train_loader, optimizer, epoch)
+  File "/data2/inseclab/HuuNhien/vul-LMGGNN/run.py", line 35, in train
+    y_pred = model(batch)
+             ^^^^^^^^^^^^
+  File "/data2/inseclab/HuuNhien/vul-LMGGNN/venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1773, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data2/inseclab/HuuNhien/vul-LMGGNN/venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1784, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data2/inseclab/HuuNhien/vul-LMGGNN/models/VULSAT.py", line 108, in forward
+    bert_outputs = self.bert_model(
+                   ^^^^^^^^^^^^^^^^
+  File "/data2/inseclab/HuuNhien/vul-LMGGNN/venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1773, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data2/inseclab/HuuNhien/vul-LMGGNN/venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1784, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data2/inseclab/HuuNhien/vul-LMGGNN/venv/lib/python3.11/site-packages/transformers/models/t5/modeling_t5.py", line 1502, in forward
+    decoder_outputs = self.decoder(
+                      ^^^^^^^^^^^^^
+  File "/data2/inseclab/HuuNhien/vul-LMGGNN/venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1773, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data2/inseclab/HuuNhien/vul-LMGGNN/venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1784, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data2/inseclab/HuuNhien/vul-LMGGNN/venv/lib/python3.11/site-packages/transformers/models/t5/modeling_t5.py", line 985, in forward
+    raise ValueError(f"You have to specify either {err_msg_prefix}input_ids or {err_msg_prefix}inputs_embeds")
+ValueError: You have to specify either decoder_input_ids or decoder_inputs_embeds
