@@ -7,13 +7,10 @@ Adapted from codebert_explainer.py for GraphCodeBERT model
 import os
 import sys
 import torch
-import torch.nn as nn
-import numpy as np
-from transformers import AutoTokenizer, AutoModel
+from transformers import AutoTokenizer
 from lit_nlp.api import model as lit_model
 from lit_nlp.api import types as lit_types
 from lit_nlp.lib import utils
-import transformers
 
 # Add project root to path to import models
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
@@ -44,15 +41,14 @@ class GraphCodeBertModelWithXAI(BertClassifier):
 
 class GraphCodeBertExplainerModel(lit_model.Model):
     """LIT-NLP compatible wrapper for GraphCodeBERT XAI"""
-    
-    LABELS = [0, 1]  # non-vulnerable, vulnerable
-    compute_grads: bool = True
-    
     def __init__(self, model_name='microsoft/graphcodebert-base', device=None):
         self.model_name = model_name
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
         self.model = GraphCodeBertModelWithXAI(model_name)
         self.device = device
+    
+    LABELS = [0, 1]  # non-vulnerable, vulnerable
+    compute_grads: bool = True
         
     def load_model(self, checkpoint_path):
         """Load model checkpoint"""
