@@ -60,7 +60,8 @@ def validate(model, device, data_loader, epoch, label, figure_save_path="workspa
         plot_confusion_matrix(y_true, y_pred, save_path=os.path.join(figure_save_path, 'confusion_matrix.png'), labels=['benign', 'malware'])
         plot_roc_curve(y_true, y_probs, save_path=os.path.join(figure_save_path, 'roc_curve.png'))
 
-    print('{label} set: Average loss: {:.4f}, Accuracy: {:.2f}%, Precision: {:.2f}%, Recall: {:.2f}%, F1: {:.2f}%'.format(
+    print(f'{label} Epoch {epoch} results')
+    print('Average loss: {:.4f}, Accuracy: {:.2f}%, Precision: {:.2f}%, Recall: {:.2f}%, F1: {:.2f}%'.format(
         test_loss, accuracy * 100, precision * 100, recall * 100, f1 * 100))
 
     return test_loss, accuracy, precision, recall, f1

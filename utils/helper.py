@@ -1,6 +1,5 @@
 import subprocess
 
-
 def get_best_gpu():
     result = subprocess.run(
         ["nvidia-smi", "--query-gpu=index,memory.total,memory.used,memory.free",
