@@ -1,5 +1,6 @@
 import glob
 import pickle
+import subprocess
 
 import pandas as pd
 import numpy as np
@@ -149,3 +150,23 @@ def convert_pt_to_hf(finetune_file, out, model_config):
     model.backbone.save_pretrained(out)
     tokenizer = AutoTokenizer.from_pretrained(tokenizer_name)
     tokenizer.save_pretrained(out)
+    
+def get_best_gpu():
+    result = subprocess.run(
+        ["nvidia-smi", "--query-gpu=index,memory.total,memory.used,memory.free",
+         "--format=csv,noheader,nounits"],
+        stdout=subprocess.PIPE, text=True
+    )
+    gpus = []
+    for line in result.stdout.strip().split("\n"):
+        parts = line.split(",")
+        idx, total, used, free = [int(p.strip()) for p in parts]
+        
+        print("Tình trạng GPU hiện tại:")
+        print(f"GPU {idx}: total={total} MB, used={used} MB, free={free} MB")
+        
+        gpus.append({"id": idx, "total": total, "used": used, "free": free})
+
+    best_gpu = max(gpus, key=lambda x: x["free"])
+    print("\nChọn GPU có nhiều VRAM trống nhất:", best_gpu["id"])
+    return best_gpu["id"]
