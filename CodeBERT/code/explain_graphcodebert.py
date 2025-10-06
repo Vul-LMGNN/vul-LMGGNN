@@ -25,38 +25,40 @@ def get_data_from_project(num_samples=1):
     data_files = [f for f in os.listdir('data/input') if f.endswith('.pkl')]
     data_files.sort()
     
-    all_funcs = []
-    all_labels = []
-    all_vulnerable_lines = []
-    all_idxs = []
+    input_data = []
+    global_idx = 0
     
     # Process each file
     for file_idx, data_file in enumerate(data_files):
+        if len(input_data) >= num_samples:
+            break
+            
         df = pd.read_pickle(f'data/input/{data_file}')
         
-        # Extract func, target, vulnerable_lines, and idx columns
-        all_funcs.extend(df["func"].tolist())
-        all_labels.extend(df["target"].tolist())
-        all_vulnerable_lines.extend(df["vulnerable_lines"].tolist())
-        
-        # Try to get idx if exists, otherwise use sequential index
-        if 'idx' in df.columns:
-            all_idxs.extend(df["idx"].tolist())
+        # Process each row (same as explainer.py)
+        for local_idx in range(len(df)):
+            if len(input_data) >= num_samples:
+                break
+                
+            sample = df.iloc[local_idx]
+            
+            # Get idx (try from sample, otherwise use global counter)
+            if 'idx' in sample:
+                sample_idx = sample['idx']
+            else:
+                sample_idx = global_idx
+            
+            # Extract data from sample
+            input_data.append({
+                'sentence': sample['func'],
+                'label': sample['target'],
+                'vulnerable_lines': sample.get('vulnerable_lines', None),  # Use .get() for safety
+                'idx': sample_idx
+            })
+            
+            global_idx += 1
     
-    print(f"\nTotal samples loaded: {len(all_funcs)}")
-    
-    # Convert to XAI format
-    input_data = []
-    for i in range(len(all_funcs)):
-        input_data.append({
-            'sentence': all_funcs[i],
-            'label': all_labels[i],
-            'vulnerable_lines': all_vulnerable_lines[i],
-            'idx': all_idxs[i]
-        })
-        
-        if num_samples and len(input_data) >= num_samples:
-            break
+    print(f"\nTotal samples loaded: {len(input_data)}")
     
     return input_data
 
@@ -113,6 +115,26 @@ if __name__ == "__main__":
 
     inputs = get_data_from_project(num_samples=10)  # Set num_samples=10 for testing
     
+    # Get predictions for all inputs first (before XAI)
+    print("\n" + "="*80)
+    print("GETTING MODEL PREDICTIONS...")
+    print("="*80)
+    
+    predictions = []
+    for i, input_sample in enumerate(inputs):
+        # Use model to predict
+        pred_result = list(model.predict_minibatch([input_sample]))[0]
+        if 'probas' in pred_result:
+            pred_prob = float(pred_result['probas'][1])  # Vulnerable class probability
+        else:
+            pred_prob = None
+        predictions.append(pred_prob)
+        
+        if (i + 1) % 100 == 0:
+            print(f"Predicted {i+1}/{len(inputs)} samples...")
+    
+    print(f"Finished predictions for {len(predictions)} samples")
+    
     # Initialize Integrated Gradients explainer
     ig = gradient_maps.IntegratedGradients()
         
@@ -132,15 +154,13 @@ if __name__ == "__main__":
     print(f"\nFinished all batches! Total results: {len(ig_results)}")
     
     # Save XAI results (ig_results already has correct format from LIT-NLP)
-    output_file = 'explanation_graphcodebert.pkl'
-    output_dir = './results'
+    output_dir = 'workspace/graphcodebert_xai'
     os.makedirs(output_dir, exist_ok=True)
+    output_file = f'{output_dir}/explanation_graphcodebert.pkl'
     pickle.dump(ig_results, open(output_file, 'wb'))
-    pickle.dump(ig_results, open(f'{output_dir}/{output_file}', 'wb'))
 
     print(f"\nResults saved to:")
     print(f"  - {output_file}")
-    print(f"  - {output_dir}/{output_file}")
 
     elapsed_time = time.time() - start_time
     print(f"\nTotal time elapsed: {elapsed_time:.2f} seconds")
@@ -165,7 +185,16 @@ if __name__ == "__main__":
             
         func_text = inputs[sample_idx]['sentence']
         func_idx = inputs[sample_idx]['idx']
+        func_label = inputs[sample_idx]['label']
         vulnerable_lines = inputs[sample_idx]['vulnerable_lines']
+        
+        # Get prediction from pre-computed predictions array
+        prediction = predictions[sample_idx] if sample_idx < len(predictions) else None
+        
+        print(f"\n--- Function {sample_idx+1}/{len(inputs)} (idx={func_idx}) ---")
+        if prediction is not None:
+            print(f" prediction: {prediction:.4f}")
+        print(f" label: {func_label}")
         
         # Get tokens and salience from explanation
         explanation_tokens = explanation['token_grad_sentence'].tokens
@@ -206,7 +235,7 @@ if __name__ == "__main__":
             line_score = float(calculate_score(explanation_scores, ids))
             lines_scores.append(line_score)
         
-        # Calculate XAI metrics if GT vulnerable lines exist
+        # Calculate XAI metrics if GT vulnerable lines exist (same logic as GNN explainer.py)
         metrics_result = None
         if vulnerable_lines is not None and len(vulnerable_lines) > 0:
             # Convert vulnerable_lines to set (handle both list and single value)
@@ -216,39 +245,51 @@ if __name__ == "__main__":
             else:
                 gt_vulnerable_lines = set([vulnerable_lines - 1]) if vulnerable_lines > 0 else set()
             
-            if len(gt_vulnerable_lines) > 0:
-                # Sort lines by score (descending)
-                line_score_pairs = [(idx, score) for idx, score in enumerate(lines_scores)]
-                line_score_pairs.sort(key=lambda x: x[1], reverse=True)
-                
-                # Take top-K lines (K = number of GT vulnerable lines)
-                num_vul_lines = len(gt_vulnerable_lines)
-                predicted_vulnerable_lines = set([idx for idx, _ in line_score_pairs[:num_vul_lines]])
-                
-                # Calculate metrics
-                intersection = gt_vulnerable_lines.intersection(predicted_vulnerable_lines)
-                union = gt_vulnerable_lines.union(predicted_vulnerable_lines)
-                
-                msp = len(intersection) / len(predicted_vulnerable_lines) if len(predicted_vulnerable_lines) > 0 else 0
-                msr = len(intersection) / len(gt_vulnerable_lines) if len(gt_vulnerable_lines) > 0 else 0
-                miou = len(intersection) / len(union) if len(union) > 0 else 0
-                
-                metrics_result = {
-                    'msp': msp,
-                    'msr': msr,
-                    'miou': miou,
-                    'gt_vulnerable_lines': [line + 1 for line in sorted(gt_vulnerable_lines)],  # Convert back to 1-based
-                    'predicted_vulnerable_lines': [line + 1 for line in sorted(predicted_vulnerable_lines)],  # Convert back to 1-based
-                    'intersection': [line + 1 for line in sorted(intersection)]  # Convert back to 1-based
-                }
+            # Calculate metrics
+            line_score_pairs = [(idx, score) for idx, score in enumerate(lines_scores)]
+            line_score_pairs.sort(key=lambda x: x[1], reverse=True)
+            
+            num_vul_lines = len(gt_vulnerable_lines)
+            predicted_vulnerable_lines = set([idx for idx, _ in line_score_pairs[:num_vul_lines]])
+            
+            intersection = gt_vulnerable_lines.intersection(predicted_vulnerable_lines)
+            union = gt_vulnerable_lines.union(predicted_vulnerable_lines)
+            
+            msp = len(intersection) / len(predicted_vulnerable_lines) if len(predicted_vulnerable_lines) > 0 else 0
+            msr = len(intersection) / len(gt_vulnerable_lines) if len(gt_vulnerable_lines) > 0 else 0
+            miou = len(intersection) / len(union) if len(union) > 0 else 0
+            
+            metrics_result = {
+                'msp': msp,
+                'msr': msr,
+                'miou': miou,
+                'gt_vulnerable_lines': [line + 1 for line in sorted(gt_vulnerable_lines)],  # Convert back to 1-based
+                'predicted_vulnerable_lines': [line + 1 for line in sorted(predicted_vulnerable_lines)],  # Convert back to 1-based
+                'intersection': [line + 1 for line in sorted(intersection)]  # Convert back to 1-based
+            }
+            
+            print(f"\n--- XAI METRICS ---")
+            print(f"MSP (Precision): {msp:.4f}")
+            print(f"MSR (Recall): {msr:.4f}")
+            print(f"MIoU: {miou:.4f}")
+            print(f"GT Vulnerable Lines: {sorted(gt_vulnerable_lines)}")
+            print(f"Predicted Vulnerable Lines: {sorted(predicted_vulnerable_lines)}")
+            print(f"Intersection: {sorted(intersection)}")
+        else:
+            metrics_result = None
+            print(f"\n--- XAI SKIPPED (GT has no vulnerability) ---")
         
-        # Store result (convert idx to int for JSON)
+        # Store result (convert all numeric types to Python native for JSON)
         line_score_results.append({
-            'idx': int(func_idx) if hasattr(func_idx, '__int__') else func_idx,
+            'idx': int(func_idx),  # Ensure Python int
             'func': func_text,
+            'prediction': float(prediction) if prediction is not None else None,
+            'label': int(func_label),  # Ensure Python int
             'scores': lines_scores,
             'metrics': metrics_result
         })
+        
+        print("="*80)
         
         if (sample_idx + 1) % 100 == 0:
             print(f"Processed {sample_idx + 1}/{len(ig_results)} samples...")
@@ -276,11 +317,8 @@ if __name__ == "__main__":
     print(f"="*80)
     
     # Save line scores to JSON
-    line_scores_file = 'line_scores_graphcodebert.json'
+    line_scores_file = f'{output_dir}/line_scores_graphcodebert.json'
     with open(line_scores_file, 'w') as f:
-        json.dump(line_score_results, f, indent=2)
-    
-    with open(f'{output_dir}/{line_scores_file}', 'w') as f:
         json.dump(line_score_results, f, indent=2)
     
     print(f"\n" + "="*80)
@@ -288,15 +326,11 @@ if __name__ == "__main__":
     print(f"Processed {len(line_score_results)} functions")
     print(f"Results saved to:")
     print(f"  - {line_scores_file}")
-    print(f"  - {output_dir}/{line_scores_file}")
     
     # ===== Export summary and detailed metrics =====
     try:
         from datetime import datetime
         import csv
-        
-        summary_dir = 'workspace/graphcodebert_xai'
-        os.makedirs(summary_dir, exist_ok=True)
         
         # Summary JSON
         summary = {
@@ -311,7 +345,7 @@ if __name__ == "__main__":
             }
         }
         
-        with open(f"{summary_dir}/explainer_summary.json", "w", encoding="utf-8") as fsum:
+        with open(f"{output_dir}/explainer_summary.json", "w", encoding="utf-8") as fsum:
             json.dump(summary, fsum, indent=4, ensure_ascii=False)
         
         # Metrics CSV
@@ -320,6 +354,8 @@ if __name__ == "__main__":
             metrics = item.get("metrics") or {}
             csv_rows.append({
                 "idx": item.get("idx"),
+                "prediction": item.get("prediction"),
+                "label": item.get("label"),
                 "msp": metrics.get("msp"),
                 "msr": metrics.get("msr"),
                 "miou": metrics.get("miou"),
@@ -328,14 +364,14 @@ if __name__ == "__main__":
                 "intersection_count": len(metrics.get("intersection", [])) if metrics else 0,
             })
         
-        with open(f"{summary_dir}/explainer_metrics.csv", "w", newline="", encoding="utf-8") as fcsv:
-            writer = csv.DictWriter(fcsv, fieldnames=["idx", "msp", "msr", "miou", "gt_count", "pred_count", "intersection_count"])
+        with open(f"{output_dir}/explainer_metrics.csv", "w", newline="", encoding="utf-8") as fcsv:
+            writer = csv.DictWriter(fcsv, fieldnames=["idx", "prediction", "label", "msp", "msr", "miou", "gt_count", "pred_count", "intersection_count"])
             writer.writeheader()
             writer.writerows(csv_rows)
         
         print(f"\nSummary files saved:")
-        print(f"  - {summary_dir}/explainer_summary.json")
-        print(f"  - {summary_dir}/explainer_metrics.csv")
+        print(f"  - {output_dir}/explainer_summary.json")
+        print(f"  - {output_dir}/explainer_metrics.csv")
     
     except Exception as e:
         print(f"Error saving summary files: {e}")
@@ -398,14 +434,14 @@ if __name__ == "__main__":
             worst_payload = [enrich(s) for s in worst_k]
             
             # Save JSON files
-            with open(f"{summary_dir}/explainer_top_best.json", "w", encoding="utf-8") as fbest:
+            with open(f"{output_dir}/explainer_top_best.json", "w", encoding="utf-8") as fbest:
                 json.dump(best_payload, fbest, indent=4, ensure_ascii=False)
-            with open(f"{summary_dir}/explainer_top_worst.json", "w", encoding="utf-8") as fworst:
+            with open(f"{output_dir}/explainer_top_worst.json", "w", encoding="utf-8") as fworst:
                 json.dump(worst_payload, fworst, indent=4, ensure_ascii=False)
             
             print(f"\nRanking files saved:")
-            print(f"  - {summary_dir}/explainer_top_best.json (top 10 highest MIoU)")
-            print(f"  - {summary_dir}/explainer_top_worst.json (bottom 10 lowest MIoU)")
+            print(f"  - {output_dir}/explainer_top_best.json (top 10 highest MIoU)")
+            print(f"  - {output_dir}/explainer_top_worst.json (bottom 10 lowest MIoU)")
             
             # Save TXT files with tags
             def render_text_report(items):
@@ -434,15 +470,15 @@ if __name__ == "__main__":
                     blocks.append("\n".join(header + shown))
                 return "\n\n" + ("="*80) + "\n\n".join(blocks) + "\n\n" + ("="*80) + "\n"
             
-            with open(f"{summary_dir}/explainer_top_best.txt", "w", encoding="utf-8") as fbest_txt:
+            with open(f"{output_dir}/explainer_top_best.txt", "w", encoding="utf-8") as fbest_txt:
                 fbest_txt.write("TOP 10 BEST (by MIoU) - GraphCodeBERT XAI\n")
                 fbest_txt.write(render_text_report(best_payload))
-            with open(f"{summary_dir}/explainer_top_worst.txt", "w", encoding="utf-8") as fworst_txt:
+            with open(f"{output_dir}/explainer_top_worst.txt", "w", encoding="utf-8") as fworst_txt:
                 fworst_txt.write("TOP 10 WORST (by MIoU) - GraphCodeBERT XAI\n")
                 fworst_txt.write(render_text_report(worst_payload))
             
-            print(f"  - {summary_dir}/explainer_top_best.txt (human-readable)")
-            print(f"  - {summary_dir}/explainer_top_worst.txt (human-readable)")
+            print(f"  - {output_dir}/explainer_top_best.txt (human-readable)")
+            print(f"  - {output_dir}/explainer_top_worst.txt (human-readable)")
         else:
             print(f"\nNo samples with metrics to rank")
     
