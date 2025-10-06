@@ -2,9 +2,7 @@ from utils.data.helper import loads, check_split_exists
 from utils.data.input import load_split_datasets, train_val_test_split
 
 
-def get_data_loader(PATHS, split_dir, tokenizer, context):
-    print("Load all input data")
-    input_dataset = loads(PATHS.input)
+def get_data_loader(input_dataset, split_dir, tokenizer, context):
     if check_split_exists(split_dir):
         train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = load_split_datasets(split_dir, input_dataset, tokenizer=tokenizer)
     else:
