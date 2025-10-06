@@ -2,6 +2,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from sklearn.metrics import roc_curve, auc
 import seaborn as sns
+from tqdm import tqdm
 import torch
 import torch.nn.functional as F
 from models.LMGNN import BertGGCN
@@ -25,16 +26,18 @@ def test(model, device, test_loader, figure_save_path = '', threshold: float = 0
     y_pred = []
     y_probs = []
 
-    for batch_idx, batch in enumerate(test_loader):
-        batch.to(device)
+    progress_bar = tqdm(enumerate(test_loader), total=len(test_loader), desc=f"Test Epoch")
+    for batch_idx, batch in progress_bar:
+        batch = batch.to(device)
         with torch.no_grad():
-            y_ = model(batch)
+            y_logits = model(batch)
 
-        batch.y = batch.y.squeeze().float()
-        # BCE on probabilities
-        test_loss += F.binary_cross_entropy(y_.squeeze(-1), batch.y).item()
+        batch.y = batch.y.view(-1).float()
+        # BCE with logits
+        y_logits_flat = y_logits.view(-1)
+        test_loss += F.binary_cross_entropy_with_logits(y_logits_flat, batch.y).item()
 
-        probs = y_.squeeze(-1)
+        probs = torch.sigmoid(y_logits_flat)
         pred = (probs > 0.5).long()
         y_true.extend(batch.y.cpu().numpy())
         y_pred.extend(pred.cpu().numpy())

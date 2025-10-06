@@ -3,6 +3,8 @@ import pickle
 
 import pandas as pd
 import numpy as np
+import torch
+from transformers import AutoTokenizer
 import os
 from os import listdir
 from os.path import isfile, join
@@ -124,3 +126,26 @@ def slice_frame(data_frame: pd.DataFrame, size: int):
 
 def check_split_exists(split_dir):
     return os.path.isfile(os.path.join(split_dir, 'split_idx.pkl'))
+
+def convert_pt_to_hf(finetune_file, out, model_config):
+    if not os.path.exists(finetune_file):
+        raise FileNotFoundError(f"Checkpoint {finetune_file} not found!")
+
+    if model_config is None:
+        raise ValueError("model_config must be provided to convert_pt_to_hf")
+
+    os.makedirs(out, exist_ok=True)
+
+    # Instantiate the configured classifier and load weights
+    classifier_cls = model_config['classifier_class']
+    model_name = model_config['model_name']
+    tokenizer_name = model_config['tokenizer_name']
+
+    model = classifier_cls(model_name=model_name, num_classes=2, device=None)
+    state_dict = torch.load(finetune_file, map_location="cpu")
+    model.load_state_dict(state_dict)
+
+    # Save backbone and tokenizer in HF format
+    model.backbone.save_pretrained(out)
+    tokenizer = AutoTokenizer.from_pretrained(tokenizer_name)
+    tokenizer.save_pretrained(out)

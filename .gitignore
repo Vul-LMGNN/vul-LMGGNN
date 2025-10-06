@@ -8,6 +8,11 @@ __pycache__/
 *.npz
 *.pt
 *.png
+*.log
+*.txt
+*.png
 
 workspace/
 data/split/splits_reveal.json
+data/
+models_cache/

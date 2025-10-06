@@ -1,101 +1,73 @@
+import os
 import torch
 import torch.nn as nn
-import os
-
 from torch_geometric.nn import global_mean_pool
 from torch_geometric.nn.conv import GatedGraphConv
-from transformers import AutoModel, AutoTokenizer
-from transformers import RobertaTokenizer, RobertaModel
 
-from .GraphCodeBERT import GraphCodeBertClassifier
-from .layers import encode_input
+from transformers import AutoModel
+
+from utils.data.helper import convert_pt_to_hf
 
 
 class BertGGCN(nn.Module):
-    def __init__(self, gated_graph_conv_args, conv_args, emb_size, device, k=0.6, hugging_path=None, finetune_file=None, bert_finetuned=False):
+    def __init__(self, gated_graph_conv_args, emb_size, device, hugging_path=None, finetune_file=None, bert_finetuned=False, export_feature=False, model_config=None):
         super(BertGGCN, self).__init__()
         
-        self.in_proj = nn.Linear(emb_size, gated_graph_conv_args["out_channels"]).to(device)
-        self.k = k
         self.ggnn = GatedGraphConv(**gated_graph_conv_args).to(device)
         self.device = device
+        self.export_feature = export_feature
         
         if not os.path.exists(hugging_path):
-            self.convert_pt_to_hf(finetune_file, hugging_path)
+            convert_pt_to_hf(finetune_file, hugging_path, model_config)
             
         if bert_finetuned:
-            self.tokenizer = AutoTokenizer.from_pretrained(hugging_path)
+            print("Using Bert from hugging face:", finetune_file)
             self.bert_model = AutoModel.from_pretrained(hugging_path).to(device)
         else:
-            self.tokenizer = RobertaTokenizer.from_pretrained("microsoft/codebert-base")
-            self.bert_model = RobertaModel.from_pretrained("microsoft/codebert-base").to(device)
+            hf_model_name = model_config['model_name']
+            print(f"Using Bert from {hf_model_name}")
+            self.bert_model = AutoModel.from_pretrained(hf_model_name).to(device)
 
-        self.classifier_ggnn = nn.Sequential(
-            nn.Linear(gated_graph_conv_args["out_channels"], 128), 
+        ggnn_out_dim = gated_graph_conv_args["out_channels"]
+        bert_out_dim = self.bert_model.config.hidden_size
+        combined_dim = ggnn_out_dim + bert_out_dim
+
+        # Normalize each modality separately to balance scales
+        self.ggnn_normalizer = nn.LayerNorm(ggnn_out_dim).to(device)
+        self.bert_normalizer = nn.LayerNorm(bert_out_dim).to(device)
+
+        self.combined_classifier = nn.Sequential(
+            nn.Linear(combined_dim, 256),
             nn.ReLU(),
-            nn.Dropout(0.5), 
-            nn.Linear(128, 1) 
+            nn.Dropout(0.5),
+            nn.Linear(256, 1)
         ).to(device)
 
-        self.feat_dim = self.bert_model.config.hidden_size
-        self.classifier_bert = torch.nn.Linear(self.feat_dim, 1).to(device)
-
-    def convert_pt_to_hf(self, finetune_file, out):
-        """Convert .pt checkpoint to Hugging Face format"""
-        
-        if not os.path.exists(finetune_file):
-            raise FileNotFoundError(f"Checkpoint {finetune_file} not found!")
-        
-        # Create output directory
-        os.makedirs(out, exist_ok=True)
-        
-        # Load model and checkpoint
-        m = GraphCodeBertClassifier()
-        state_dict = torch.load(finetune_file, map_location="cpu")
-        m.load_state_dict(state_dict)
-        
-        # Save backbone in HF format
-        m.backbone.save_pretrained(out)
-        
-        # Save tokenizer
-        tokenizer = AutoTokenizer.from_pretrained("microsoft/graphcodebert-base")
-        tokenizer.save_pretrained(out)
+        print(f"[LMGNN] Fusion Method: Norm-Combine")
+        print(f"[LMGNN] GGNN Dim: {ggnn_out_dim}, BERT Dim: {bert_out_dim}, Combined Dim: {combined_dim}")
 
     def forward(self, data):
-        x_in, ast_edges, cfg_edges, cdg_edges, ddg_edges, func_text = data.x, data.ast_edge_index, data.cfg_edge_index, data.cdg_edge_index, data.ddg_edge_index, data.func
+        x_in, ast_edges, cfg_edges, cdg_edges, ddg_edges = data.x, data.ast_edge_index, data.cfg_edge_index, data.cdg_edge_index, data.ddg_edge_index
         edge_index = torch.cat([ast_edges, cfg_edges, cdg_edges, ddg_edges], dim=1)
         
-        x_gnn_input = self.in_proj(x_in)
-        x_gnn = self.ggnn(x_gnn_input, edge_index)
+        x_gnn = self.ggnn(x_in, edge_index)
         graph_representation = global_mean_pool(x_gnn, data.batch)
-        logit_ggnn = self.classifier_ggnn(graph_representation)
         
-        input_ids, attention_mask = encode_input(func_text, self.tokenizer)
-        cls_feats = self.bert_model(input_ids.to(self.device), attention_mask.to(self.device))[0][:, 0]
-        cls_logit = self.classifier_bert(cls_feats.to(self.device))  # [B, 1]   
+        input_ids, attention_mask = data.input_ids, data.attention_mask
+        cls_feats = self.bert_model(input_ids, attention_mask)[0][:, 0]
+
+        # Normalize each modality separately, then concatenate
+        norm_graph_feats = self.ggnn_normalizer(graph_representation)
+        norm_bert_feats = self.bert_normalizer(cls_feats)
         
-        # Normalize cả 2 về [0, 1] bằng sigmoid
-        gnn_norm = torch.sigmoid(logit_ggnn)  # [0, 1]
-        cls_norm = torch.sigmoid(cls_logit)    # [0, 1]
+        combined_features = torch.cat([norm_graph_feats, norm_bert_feats], dim=1)
         
-        pred = gnn_norm * self.k + cls_norm * (1 - self.k)
-        return pred.clamp(1e-7, 1 - 1e-7)
+        if self.export_feature:
+            return combined_features
+        
+        logits = self.combined_classifier(combined_features)
+        return logits
 
-    # def update_nodes(self, data):
-
-    #     for n_id, node in data.x.items():
-    #         # Get node's code
-    #         node_code = node.get_code()
-    #         tokenized_code = self.tokenizer(node_code, True)
-
-    #         input_ids, attention_mask = encode_input(tokenized_code, self.tokenizer_bert)
-    #         cls_feats = self.bert_model(input_ids.to("cuda"), attention_mask.to("cuda"))[0][:, 0]
-
-    #         source_embedding = np.mean(cls_feats.cpu().detach().numpy(), 0)
-    #         # The node representation is the concatenation of label and source embeddings
-    #         embedding = np.concatenate((np.array([node.type]), source_embedding), axis=0)
-    #         # print(node.label, node.properties.properties.get("METHOD_FULL_NAME"))
-    #         data.x = embedding
 
     def save(self, path):
         print(path)
@@ -104,4 +76,3 @@ class BertGGCN(nn.Module):
 
     def load(self, path):
         self.load_state_dict(torch.load(path))
-

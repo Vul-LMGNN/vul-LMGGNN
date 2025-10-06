@@ -1,18 +1,21 @@
 from argparse import ArgumentParser
 import os
 import json
+import subprocess
 import torch
 import torch.nn.functional as F
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
 from tqdm import tqdm
 
 import configs
-from models.Devign1 import Devign1
 from models.LMGNN import BertGGCN
-from models.Devign1 import Devign1Feature, Devign1
+from models.Devign1 import Devign1
+from models.VULATLM import VULATLM
+from models.VULSAT import VULSAT
 from test import test
 from utils.data.helper import check_split_exists, loads
 from utils.data.input import train_val_test_split, load_split_datasets
+from transformers import AutoTokenizer
 from utils.figure.plot import plot_validation_loss
 from utils.functions.input_dataset import InputDataset
 
@@ -22,17 +25,6 @@ DEVICE = FILES.get_device()
 
 
 def train(model, device, train_loader, optimizer, epoch):
-    """
-    Trains the model using the provided data.
-
-    :param model: The model to be trained.
-    :param device: The device to perform training on (e.g., 'cpu' or 'cuda').
-    :param train_loader: The data loader containing the training data.
-    :param optimizer: The optimizer used for training.
-    :param epoch: The current epoch number.
-    :return: None
-    """
-    
     train_loss = 0.0
 
     model.train()
@@ -42,8 +34,8 @@ def train(model, device, train_loader, optimizer, epoch):
 
         y_pred = model(batch)
         optimizer.zero_grad()
-        batch.y = batch.y.squeeze().float()
-        loss = F.binary_cross_entropy(y_pred.squeeze(-1), batch.y)
+        batch.y = batch.y.view(-1).float()  # Always 1D, works for batch_size=1
+        loss = F.binary_cross_entropy_with_logits(y_pred.view(-1), batch.y)
         loss.backward()
         optimizer.step()
 
@@ -53,15 +45,8 @@ def train(model, device, train_loader, optimizer, epoch):
     train_loss /= len(train_loader)
     print(f"Training Epoch {epoch} finished. Loss: {train_loss:.6f}")
 
-def validate(model, device, test_loader, epoch):
-    """
-    Validates the model using the provided test data.
 
-    :param model: The model to be validated.
-    :param device: The device to perform validation on (e.g., 'cpu' or 'cuda').
-    :param test_loader: The data loader containing the test data.
-    :return: Tuple containing accuracy, precision, recall, and F1 score.
-    """
+def validate(model, device, test_loader, epoch):
     model.eval()
     test_loss = 0.0
     y_true = []
@@ -71,13 +56,14 @@ def validate(model, device, test_loader, epoch):
     for batch_idx, batch in progress_bar:
         batch.to(device)
         with torch.no_grad():
-            y_ = model(batch)                # batch.func is a list of strings, not a tensor
+            y_logits = model(batch)                # batch.func is a list of strings, not a tensor
 
-        batch.y = batch.y.squeeze().float()
-        # BCE on probabilities
-        test_loss += F.binary_cross_entropy(y_.squeeze(-1), batch.y).item()
-        probs = y_.squeeze(-1)
-        pred = (probs > 0.5).long()
+        batch.y = batch.y.view(-1).float()  # Always 1D, works for batch_size=1
+        # BCE with logits
+        y_logits_flat = y_logits.view(-1)  # Always 1D
+        test_loss += F.binary_cross_entropy_with_logits(y_logits_flat, batch.y).item()
+        y_probs = torch.sigmoid(y_logits_flat)
+        pred = (y_probs > 0.5).long()
         y_true.extend(batch.y.cpu().numpy())
         y_pred.extend(pred.cpu().numpy())
         progress_bar.set_postfix({"loss": f"{test_loss:.4f}"})
@@ -94,6 +80,27 @@ def validate(model, device, test_loader, epoch):
     return test_loss, accuracy, precision, recall, f1
 
 
+def get_all_gpus_info():
+    result = subprocess.run(
+        ["nvidia-smi", "--query-gpu=index,memory.total,memory.used,memory.free",
+         "--format=csv,noheader,nounits"],
+        stdout=subprocess.PIPE, text=True
+    )
+    gpus = []
+    for line in result.stdout.strip().split("\n"):
+        parts = line.split(",")
+        # Bỏ khoảng trắng dư thừa và convert
+        idx, total, used, free = [int(p.strip()) for p in parts]
+        gpus.append({"id": idx, "total": total, "used": used, "free": free})
+    return gpus
+
+
+def get_free_gpu():
+    gpus = get_all_gpus_info()
+    best_gpu = max(gpus, key=lambda x: x["free"])
+    return best_gpu["id"], gpus
+
+
 if __name__ == '__main__':
     parser: ArgumentParser = ArgumentParser()
     parser.add_argument('-m', '--modeLM', action='store_true', help='Specify the mode for LMTrain')
@@ -102,44 +109,106 @@ if __name__ == '__main__':
     parser.add_argument('-t', '--train', action='store_true', help='Specify the mode for Train')
     parser.add_argument('-ef', '--export_features', action='store_true', help='Export graph features (JSONLines) for Reveal')
     parser.add_argument('-fo', '--feature_out', type=str, default='workspace/GGNNinput_graph_ggnn.jsonlines', help='Output JSONLines file path')
+    parser.add_argument('--use_vulat', action='store_true', help='Use VULATLM model (cross-attention)')
+    parser.add_argument('--use_vulsat', action='store_true', help='Use VULSAT model (self-attention)')
+    parser.add_argument('--model_type', type=str, default='none', 
+                        choices=['graphcodebert', 'codebert', 'codet5p', 'codet5p-770m'],
+                        help='Model type to use')
     args = parser.parse_args()
 
     context = configs.Process()
+    Bertggnn = configs.BertGGNN()
     split_dir = PATHS.split
-    input_dataset = loads(PATHS.input)
+    gated_graph_conv_args = Bertggnn.model["gated_graph_conv_args"]
+    emb_size = Bertggnn.model["emb_size"]
+    model_config = configs.MODEL_CONFIGS[args.model_type]
     
-    if check_split_exists(split_dir):
-        train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = load_split_datasets(split_dir, input_dataset)
+    if args.model_type == 'none':
+        print("Not using tokenizer")
+        tokenizer = None
     else:
-        train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = train_val_test_split(input_dataset, shuffle=context.shuffle, save_path=split_dir)
+        finetune_file = os.path.join(
+            os.path.dirname(Bertggnn.finetune_file),
+            f"{model_config['finetune_suffix']}_finetune.pt"
+        )
+        hugging_path = Bertggnn.hugging_path
+        
+        tokenizer_name = model_config.get('tokenizer_name')
+        tokenizer = AutoTokenizer.from_pretrained(tokenizer_name)
+        print(f"Using tokenizer: {tokenizer_name}")
+
+    input_dataset = loads(PATHS.input)
+
+    if check_split_exists(split_dir):
+        train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = load_split_datasets(split_dir, input_dataset, tokenizer=tokenizer)
+    else:
+        train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = train_val_test_split(input_dataset, shuffle=context.shuffle, save_path=split_dir, tokenizer=tokenizer)
     
     # Create DataLoaders
     train_loader, val_loader, test_loader, test_short_loader, test_long_loader = list(
         map(lambda x: x.get_loader(context.batch_size, shuffle=context.shuffle),
             [train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset]))
 
-    Bertggnn = configs.BertGGNN()
-    gated_graph_conv_args = Bertggnn.model["gated_graph_conv_args"]
-    conv_args = Bertggnn.model["conv_args"]
-    emb_size = Bertggnn.model["emb_size"]
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    
-    # Select model based on the modeLM argument
-    if args.modeLM:
-        finetune_file = "data/model/graphcodebert_finetune.pt"
-        hugging_path = "data/model/graphcodebert_finetune_hf"
-        model = BertGGCN(gated_graph_conv_args, conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned).to(device)
-        model_test = BertGGCN(gated_graph_conv_args, conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned).to(device)
-    else:
-        model = Devign1(gated_graph_conv_args, device).to(device)
-        model_test = Devign1(gated_graph_conv_args, device).to(device)
+    # Chọn GPU rảnh nhất
+    gpu_id, gpus_info = get_free_gpu()
+    print("Tình trạng tất cả GPU hiện tại:")
+    for g in gpus_info:
+        print(f"GPU {g['id']}: total={g['total']} MB, used={g['used']} MB, free={g['free']} MB")
+
+    print("\nChọn GPU có nhiều VRAM trống nhất:", gpu_id)
+
+    device = torch.device(f"cuda:{gpu_id}" if torch.cuda.is_available() else "cpu")
+    print("Torch device =", device)
 
     # Only export features and exit
     if args.export_features:
         os.makedirs(os.path.dirname(args.feature_out), exist_ok=True)
-        feature_model = Devign1Feature(gated_graph_conv_args, device).to(device)
+        
+        if args.use_vulat:
+            d_model = Bertggnn.model["d_model"]
+            nhead = Bertggnn.model["nhead"]
+            dropout = Bertggnn.model["dropout"]
+            
+            feature_model = VULATLM(
+                gated_graph_conv_args=gated_graph_conv_args,
+                device=device,
+                d_model=d_model,
+                nhead=nhead,
+                hugging_path=hugging_path,
+                finetune_file=finetune_file,
+                bert_finetuned=args.bert_finetuned,
+                dropout=dropout,
+                export_feature=True,
+                model_config=model_config
+            ).to(device)
+        elif args.use_vulsat:
+            d_model = Bertggnn.model["d_model"]
+            nhead = Bertggnn.model["nhead"]
+            dropout = Bertggnn.model["dropout"]
+            
+            feature_model = VULSAT(
+                gated_graph_conv_args=gated_graph_conv_args,
+                device=device,
+                d_model=d_model,
+                nhead=nhead,
+                hugging_path=hugging_path,
+                finetune_file=finetune_file,
+                bert_finetuned=args.bert_finetuned,
+                dropout=dropout,
+                export_feature=True,
+                model_config=model_config
+            ).to(device)
+        elif args.modeLM:
+            feature_model = BertGGCN(
+                gated_graph_conv_args, emb_size, device, 
+                hugging_path, finetune_file, args.bert_finetuned,
+                export_feature=True,
+                model_config=model_config
+            ).to(device)
+        else:
+            feature_model = Devign1(gated_graph_conv_args, device, export_feature=True).to(device)
 
-        # Load trained Devign1 weights into feature extractor (strict=False to ignore classifier)
+        # Load trained weights (strict=False to allow missing classifier if needed)
         state = torch.load(args.path, map_location=device)
         missing, unexpected = feature_model.load_state_dict(state, strict=False)
         if len(missing) > 0:
@@ -162,7 +231,7 @@ if __name__ == '__main__':
                     feats = feature_model(batch)  # [B, D]
                     
                 feats_cpu = feats.detach().cpu().numpy()
-                targets_cpu = batch.y.squeeze().long().detach().cpu().numpy()
+                targets_cpu = batch.y.view(-1).long().detach().cpu().numpy()  # Always 1D
                 func_list = batch.func
 
                 for i in range(feats_cpu.shape[0]):
@@ -173,11 +242,143 @@ if __name__ == '__main__':
         raise SystemExit(0)
 
     if args.train:
-        optimizer = torch.optim.AdamW(
-            model.parameters(), 
-            lr=Bertggnn.learning_rate, 
-            weight_decay=Bertggnn.weight_decay
-        )
+        # Select model based on the modeLM and use_vulat arguments
+        if args.use_vulat:
+            d_model = Bertggnn.model["d_model"]
+            nhead = Bertggnn.model["nhead"]
+            dropout = Bertggnn.model["dropout"]
+            
+            model = VULATLM(
+                gated_graph_conv_args=gated_graph_conv_args,
+                device=device,
+                d_model=d_model,
+                nhead=nhead,
+                hugging_path=hugging_path,
+                finetune_file=finetune_file,
+                bert_finetuned=args.bert_finetuned,
+                dropout=dropout,
+                model_config=model_config
+            ).to(device)
+            
+            model_test = VULATLM(
+                gated_graph_conv_args=gated_graph_conv_args,
+                device=device,
+                d_model=d_model,
+                nhead=nhead,
+                hugging_path=hugging_path,
+                finetune_file=finetune_file,
+                bert_finetuned=args.bert_finetuned,
+                dropout=dropout,
+                model_config=model_config
+            ).to(device)
+
+            bert_backbone_params = []
+            from_scratch_params = [] 
+
+            for name, param in model.named_parameters():
+                if name.startswith('bert_model'):
+                    bert_backbone_params.append(param)
+                else:
+                    from_scratch_params.append(param)
+
+            optimizer = torch.optim.AdamW([
+                {
+                    'params': bert_backbone_params, 
+                    'lr': 2e-5,          
+                    'weight_decay': 1e-4
+                },
+                {
+                    'params': from_scratch_params, 
+                    'lr': 1e-4,          
+                    'weight_decay': 1.3e-6
+                }
+            ])
+        elif args.use_vulsat:
+            d_model = Bertggnn.model["d_model"]
+            nhead = Bertggnn.model["nhead"]
+            dropout = Bertggnn.model["dropout"]
+            
+            model = VULSAT(
+                gated_graph_conv_args=gated_graph_conv_args,
+                device=device,
+                d_model=d_model,
+                nhead=nhead,
+                hugging_path=hugging_path,
+                finetune_file=finetune_file,
+                bert_finetuned=args.bert_finetuned,
+                dropout=dropout,
+                model_config=model_config
+            ).to(device)
+            
+            model_test = VULSAT(
+                gated_graph_conv_args=gated_graph_conv_args,
+                device=device,
+                d_model=d_model,
+                nhead=nhead,
+                hugging_path=hugging_path,
+                finetune_file=finetune_file,
+                bert_finetuned=args.bert_finetuned,
+                dropout=dropout,
+                model_config=model_config
+            ).to(device)
+
+            bert_backbone_params = []
+            from_scratch_params = [] 
+
+            for name, param in model.named_parameters():
+                if name.startswith('bert_model'):
+                    bert_backbone_params.append(param)
+                else:
+                    from_scratch_params.append(param)
+
+            optimizer = torch.optim.AdamW([
+                {
+                    'params': bert_backbone_params, 
+                    'lr': 2e-5,          
+                    'weight_decay': 1e-4
+                },
+                {
+                    'params': from_scratch_params, 
+                    'lr': 1e-4,          
+                    'weight_decay': 1.3e-6
+                }
+            ])
+
+        elif args.modeLM:
+            model = BertGGCN(gated_graph_conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned, model_config=model_config).to(device)
+            model_test = BertGGCN(gated_graph_conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned, model_config=model_config).to(device)
+
+            bert_backbone_params = []
+            from_scratch_params = [] 
+
+            for name, param in model.named_parameters():
+                if name.startswith('bert_model'):
+                    bert_backbone_params.append(param)
+                else:
+                    from_scratch_params.append(param)
+
+            optimizer = torch.optim.AdamW([
+                {
+                    'params': bert_backbone_params, 
+                    'lr': 2e-5,          
+                    'weight_decay': 1e-4
+                },
+                {
+                    'params': from_scratch_params, 
+                    'lr': 1e-4,          
+                    'weight_decay': 1.3e-6
+                }
+            ])
+        else:
+            # Use Devign1 model (GNN only)
+            model = Devign1(gated_graph_conv_args, device).to(device)
+            model_test = Devign1(gated_graph_conv_args, device).to(device)        
+
+            optimizer = torch.optim.AdamW(
+                model.parameters(), 
+                lr=Bertggnn.learning_rate, 
+                weight_decay=Bertggnn.weight_decay
+            )
 
         best_f1 = 0.0
         best_loss = float('inf')
@@ -185,36 +386,43 @@ if __name__ == '__main__':
         PATH = args.path
         losses = []
         early_stopping = 0
-        patience = 10
+        patience = 15
 
-        # for epoch in range(1, NUM_EPOCHS + 1):
-        #     train(model, device, train_loader, optimizer, epoch)
-        #     loss, acc, precision, recall, f1 = validate(model, device, val_loader, epoch)
-        #     losses.append(loss)
-        #     if f1 > best_f1:
-        #         best_f1 = f1
-        #         torch.save(model.state_dict(), PATH)
-        #     if loss < best_loss:
-        #         best_loss = loss
-        #         early_stopping = 0
-        #     else:
-        #         early_stopping += 1
-        #         print(f"Early stopping: {early_stopping}")
-        #         if early_stopping >= patience:
-        #             print("Early stopping")
-        #             break
-        #     print()
-        # print(f"Training finished. Best F1: {best_f1:.4f}")
-        # plot_validation_loss(losses, 'workspace/validation_loss.png') 
+        print(f"\nStarting training for {NUM_EPOCHS} epochs...")
+        print(f"Model will be saved to: {PATH}\n")
+
+        for epoch in range(1, NUM_EPOCHS + 1):
+            train(model, device, train_loader, optimizer, epoch)
+            loss, acc, precision, recall, f1 = validate(model, device, val_loader, epoch)
+            losses.append(loss)
+            
+            if f1 > best_f1:
+                best_f1 = f1
+                early_stopping = 0
+                torch.save(model.state_dict(), PATH)
+                print(f"✓ New best F1: {best_f1:.4f} - Model saved!")
+            else:
+                early_stopping += 1
+                print(f"Early stopping counter: {early_stopping}/{patience}")
+                
+            if early_stopping >= patience:
+                print(f"\n⚠ Early stopping triggered at epoch {epoch}")
+                break
+            print()
+            
+        print(f"\nTraining finished! Best F1: {best_f1:.4f}")
+        plot_validation_loss(losses, 'workspace/validation_loss.png')
 
         # Load best model and test
-        model_test.load_state_dict(torch.load(PATH, map_location=device))
-        print("Size test loader", len(train_loader.dataset))
-        test(model_test, device, train_loader, 'workspace/')
-        # print("Testing short")
-        # test(model_test, device, test_short_loader, 'workspace/')
-        # print("Testing long")
-        # test(model_test, device, test_long_loader, 'workspace/')
+        state = torch.load(PATH, map_location=device)
+        model_test.load_state_dict(state)
+        
+        print("Testing full")
+        test(model_test, device, test_loader, 'workspace/')
+        print("Testing short")
+        test(model_test, device, test_short_loader, 'workspace/')
+        print("Testing long")
+        test(model_test, device, test_long_loader, 'workspace/')
 
 
 

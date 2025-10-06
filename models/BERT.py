@@ -1,29 +1,36 @@
 import torch
 import torch.nn as nn
-from transformers import BertModel, BertTokenizer
+from transformers import AutoModel
 
 class BertClassifier(nn.Module):
-    def __init__(self, bert_model_name='bert-base-uncased', num_classes=2):
+    def __init__(self, model_name: str, num_classes: int = 2, device=None, dropout: float = 0.1):
         super(BertClassifier, self).__init__()
-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        self.bert = BertModel.from_pretrained('bert-base-uncased').to(self.device)
-        self.tokenizer = BertTokenizer.from_pretrained('bert-base-uncased')
-        self.dropout = nn.Dropout(0.1)
-        self.fc = nn.Linear(self.bert.config.hidden_size, num_classes).to(self.device)
+        self.device = device
+        self.backbone = AutoModel.from_pretrained(model_name).to(self.device)
+        hidden_size = self.backbone.config.hidden_size
+        self.dropout = nn.Dropout(dropout)
+        self.fc = nn.Linear(hidden_size, num_classes).to(self.device)
 
     def forward(self, input_ids, attention_mask):
-        outputs = self.bert(input_ids=input_ids.to(self.device), attention_mask=attention_mask.to(self.device))
-        pooled_output = outputs.pooler_output
-
-        x = self.dropout(pooled_output.to(self.device))
+        outputs = self.backbone(
+            input_ids=input_ids.to(self.device),
+            attention_mask=attention_mask.to(self.device),
+            return_dict=True
+        )
+        last_hidden = outputs.last_hidden_state  # [B, L, H]
+        cls_repr = last_hidden[:, 0]
+        x = self.dropout(cls_repr)
         logits = self.fc(x)
-
         return logits
 
     def save(self, path):
-        print(path)
         torch.save(self.state_dict(), path)
-        print("save!!!!!!")
 
     def load(self, path):
         self.load_state_dict(torch.load(path))
+
+class Arg:
+    def __init__(self):
+        self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+        self.model_path = 'data/model/bert_da_fine-tuned.pt'
+        self.batch_size = 16

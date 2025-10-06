@@ -6,8 +6,10 @@ from torch_geometric.data import Batch, Data
 
 
 class Devign1(nn.Module):
-    def __init__(self, gated_graph_conv_args, device):
+    def __init__(self, gated_graph_conv_args, device, export_feature=False):
         super(Devign1, self).__init__()
+        
+        self.export_feature = export_feature
         
         # Graph neural network layer
         self.ggnn = GatedGraphConv(**gated_graph_conv_args).to(device)
@@ -33,11 +35,12 @@ class Devign1(nn.Module):
         # Graph-level pooling
         graph_representation = global_mean_pool(x_gnn, data.batch)
         
+        if self.export_feature:
+            return graph_representation
+        
         # Classification
         logits = self.classifier(graph_representation)
-        
-        probs = torch.sigmoid(logits)
-        return probs
+        return logits
 
     def save(self, path):
         print(path)

@@ -1,13 +1,13 @@
 import os
+import subprocess
 import numpy as np
 import torch
-import torch as th
 import torch.nn.functional as F
 import torch.utils.data as Data
 from transformers import AutoTokenizer
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
 from tqdm import tqdm
-from models.GraphCodeBERT import GraphCodeBertClassifier
+from argparse import ArgumentParser
 from utils.figure.plot import plot_confusion_matrix, plot_roc_curve
 import configs
 from utils.data.helper import loads, check_split_exists
@@ -15,11 +15,7 @@ from utils.data.input import train_val_test_split, load_split_datasets
 
 torch.manual_seed(2020)
 
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-cpu = th.device('cpu')
-gpu = th.device('cuda:0')
-
-def encode_input(text, tokenizer, max_length: int = 512):
+def encode_input(text, tokenizer, max_length: int = 128):
     input = tokenizer(text, max_length=max_length, truncation=True, padding='max_length', return_tensors='pt')
     return input.input_ids, input.attention_mask
 
@@ -51,7 +47,7 @@ def train(model, device, train_loader, optimizer, epoch):
         running_loss += loss.item()
         progress_bar.set_postfix({"loss": f"{running_loss:.6f}"})
 
-def val(model, device, test_loader, figure_save_path: str = ''):
+def val(model, device, test_loader, figure_save_path: str = 'workspace/figure'):
     model.eval()
     test_loss = 0.0
     y_true = []
@@ -86,7 +82,7 @@ def val(model, device, test_loader, figure_save_path: str = ''):
 
     return accuracy, precision, recall, f1
 
-def test(model, device, test_loader, figure_save_path: str = ''):
+def test(model, device, test_loader, figure_save_path: str = 'workspace/figure'):
     model.eval()
     test_loss = 0.0
     y_true = []
@@ -134,18 +130,51 @@ def test(model, device, test_loader, figure_save_path: str = ''):
     return accuracy, precision, recall, f1
     
 
+def get_all_gpus_info():
+    result = subprocess.run(
+        ["nvidia-smi", "--query-gpu=index,memory.total,memory.used,memory.free",
+         "--format=csv,noheader,nounits"],
+        stdout=subprocess.PIPE, text=True
+    )
+    gpus = []
+    for line in result.stdout.strip().split("\n"):
+        parts = line.split(",")
+        # Bỏ khoảng trắng dư thừa và convert
+        idx, total, used, free = [int(p.strip()) for p in parts]
+        gpus.append({"id": idx, "total": total, "used": used, "free": free})
+    return gpus
+
+def get_free_gpu():
+    gpus = get_all_gpus_info()
+    best_gpu = max(gpus, key=lambda x: x["free"])
+    return best_gpu["id"], gpus
+
 if  __name__ == '__main__':
+    parser = ArgumentParser(description='Fine-tune Language Models for Vulnerability Detection')
+    parser.add_argument('--model_type', type=str, default='graphcodebert', 
+                        choices=['graphcodebert', 'codebert', 'codet5p', 'codet5p-770m'],
+                        help='Model type to fine-tune')
+    args = parser.parse_args()
+    
     PATHS = configs.Paths()
+    Bertggnn = configs.BertGGNN()
     context = configs.Process()
+    
+    # Get model config
+    model_config = configs.MODEL_CONFIGS[args.model_type]
+    print(f"\n{'='*60}")
+    print(f"Fine-tuning Model: {args.model_type.upper()}")
+    print(f"Model Name: {model_config['model_name']}")
+    print(f"{'='*60}\n")
 
     input_df = loads(PATHS.input)
     print(f"Total samples: {len(input_df)}")
 
     split_dir = PATHS.split
     if check_split_exists(split_dir):
-        train_dataset, val_dataset, test_dataset, _, _ = load_split_datasets(split_dir, input_df)
+        train_dataset, val_dataset, test_dataset, _, _ = load_split_datasets(split_dir, input_df, tokenizer=None)
     else:
-        train_dataset, val_dataset, test_dataset, _, _ = train_val_test_split(input_df, shuffle=context.shuffle, save_path=split_dir)
+        train_dataset, val_dataset, test_dataset, _, _ = train_val_test_split(input_df, shuffle=context.shuffle, save_path=split_dir, tokenizer=None)
 
     train_df = train_dataset.dataset
     val_df = val_dataset.dataset
@@ -164,24 +193,13 @@ if  __name__ == '__main__':
     test_nums = test_df.index.tolist()
 
     batch_size = context.batch_size
-    tokenizer = AutoTokenizer.from_pretrained('microsoft/graphcodebert-base')
+    tokenizer = AutoTokenizer.from_pretrained(model_config['tokenizer_name'])
+    print(f"Tokenizer loaded: {model_config['tokenizer_name']}")
 
     print("Encoding input data...")
     train_input_ids, train_attention_mask = encode_input(train_data, tokenizer)
     val_input_ids, val_attention_mask = encode_input(val_data, tokenizer)
     test_input_ids, test_attention_mask = encode_input(test_data, tokenizer)
-
-    train_input_ids = train_input_ids.to(device)
-    val_input_ids = val_input_ids.to(device)
-    test_input_ids = test_input_ids.to(device)
-    
-    train_attention_mask = train_attention_mask.to(device)
-    val_attention_mask = val_attention_mask.to(device)
-    test_attention_mask = test_attention_mask.to(device)
-
-    train_labels = train_labels.to(device)
-    val_labels = val_labels.to(device)
-    test_labels = test_labels.to(device)
 
     train_ds = CustomDataset(train_input_ids, train_attention_mask, train_labels, train_nums)
     val_ds = CustomDataset(val_input_ids, val_attention_mask, val_labels, val_nums)
@@ -190,8 +208,21 @@ if  __name__ == '__main__':
     train_loader = Data.DataLoader(train_ds, batch_size=batch_size, shuffle=True)
     val_loader = Data.DataLoader(val_ds, batch_size=batch_size, shuffle=False)
     test_loader = Data.DataLoader(test_ds, batch_size=batch_size, shuffle=False)
+    
+    # Chọn GPU rảnh nhất
+    gpu_id, gpus_info = get_free_gpu()
+    print("Tình trạng tất cả GPU hiện tại:")
+    for g in gpus_info:
+        print(f"GPU {g['id']}: total={g['total']} MB, used={g['used']} MB, free={g['free']} MB")
+    print("\nChọn GPU có nhiều VRAM trống nhất:", gpu_id)
+    device = torch.device(f"cuda:{gpu_id}" if torch.cuda.is_available() else "cpu")
+    print("Torch device =", device)
 
-    model = GraphCodeBertClassifier().to(device)
+    # Create model based on selected type
+    ModelClass = model_config['classifier_class']
+    model = ModelClass(model_name=model_config['model_name'], device=device).to(device)
+    model_test = ModelClass(model_name=model_config['model_name'], device=device).to(device)
+    
     if hasattr(model.backbone, 'gradient_checkpointing_enable'):
         model.backbone.gradient_checkpointing_enable()
         print("Gradient checkpointing enabled")
@@ -199,23 +230,25 @@ if  __name__ == '__main__':
     optimizer = torch.optim.AdamW(model.parameters(), lr=2e-5, weight_decay=1e-4)
 
     NUM_EPOCHS = 10
-    SAVE_PREFIX = 'GraphCodeBERT_finetune_'
+    # Create model-specific checkpoint filename
+    finetune_file = os.path.join(
+        os.path.dirname(Bertggnn.finetune_file),
+        f"{model_config['finetune_suffix']}_finetune.pt"
+    )
     best_f1 = -1.0
     best_epoch = -1
 
-    print(f"Starting training for {NUM_EPOCHS} epochs with batch_size={batch_size}...")
-    for epoch in range(1, NUM_EPOCHS + 1):
-        train(model, device, train_loader, optimizer, epoch)
-        acc, precision, recall, f1 = val(model, device, val_loader)
-        model_name = SAVE_PREFIX + f'epoch_{epoch}.pth'
-        torch.save(model.state_dict(), model_name)
-        if f1 > best_f1:
-            best_f1 = f1
-            best_epoch = epoch
-            torch.save(model.state_dict(), SAVE_PREFIX + 'best.pth')
-        print("acc is: {:.4f}\n".format(acc))
+    # print(f"Starting training for {NUM_EPOCHS} epochs with batch_size={batch_size}...")
+    # print(f"Model checkpoint will be saved to: {finetune_file}")
+    # for epoch in range(1, NUM_EPOCHS + 1):
+    #     train(model, device, train_loader, optimizer, epoch)
+    #     acc, precision, recall, f1 = val(model, device, val_loader)
+    #     if f1 > best_f1:
+    #         best_f1 = f1
+    #         best_epoch = epoch
+    #         torch.save(model.state_dict(), finetune_file)
+    #     print("acc is: {:.4f}\n".format(acc))
 
     print(f"Training completed. Testing best model from epoch {best_epoch} (F1={best_f1:.4f})...")
-    model_test = GraphCodeBertClassifier().to(device)
-    model_test.load_state_dict(torch.load(SAVE_PREFIX + 'best.pth'))
+    model_test.load_state_dict(torch.load(finetune_file, map_location=device))
     test(model_test, device, test_loader)

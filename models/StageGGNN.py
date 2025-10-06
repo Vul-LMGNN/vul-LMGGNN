@@ -79,9 +79,9 @@ class StageGGNN(nn.Module):
         # Attention pooling
         graph_representation = self.pool(current_x, index=data.batch)
         
-        # Logits
         logits = self.classifier(graph_representation)
-        return logits
+        probs = torch.sigmoid(logits)
+        return probs
 
     def save(self, path):
         print(path)

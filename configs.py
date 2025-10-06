@@ -1,5 +1,7 @@
 import json
 import torch
+from models.BERT import BertClassifier
+from models.CodeT5p import CodeT5pClassifier
 
 
 class Config(object):
@@ -119,6 +121,10 @@ class Process(Config):
     @property
     def shuffle(self):
         return self.get_property('shuffle')
+    
+    @property
+    def model_chose(self):
+        return self.get_property('model_chose')
 
 
 class BertGGNN(Config):
@@ -138,5 +144,41 @@ class BertGGNN(Config):
         return self.get_property('loss_lambda')
 
     @property
+    def finetune_file(self):
+        return self.get_property('finetune_file')
+
+    @property
+    def hugging_path(self):
+        return self.get_property('hugging_path')
+
+    @property
     def model(self):
         return self.get_property('model')
+
+# Model configurations
+MODEL_CONFIGS = {
+    'graphcodebert': {
+        'model_name': './models_cache/graphcodebert',
+        'tokenizer_name': 'microsoft/graphcodebert-base',
+        'classifier_class': BertClassifier,
+        'finetune_suffix': 'graphcodebert'
+    },
+    'codebert': {
+        'model_name': 'microsoft/codebert-base',
+        'tokenizer_name': 'microsoft/codebert-base',
+        'classifier_class': BertClassifier,
+        'finetune_suffix': 'codebert'
+    },
+    'codet5p': {
+        'model_name': './models_cache/codet5p-220m',
+        'tokenizer_name': 'Salesforce/codet5p-220m',
+        'classifier_class': CodeT5pClassifier,
+        'finetune_suffix': 'codet5p'
+    },
+    'codet5p-770m': {
+        'model_name': './models_cache/codet5p-770m',
+        'tokenizer_name': 'Salesforce/codet5p-770m',
+        'classifier_class': CodeT5pClassifier,
+        'finetune_suffix': 'codet5p_770m'
+    }
+}
