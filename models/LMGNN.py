@@ -17,15 +17,13 @@ class BertGGCN(nn.Module):
         self.device = device
         self.export_feature = export_feature
         
-        if not os.path.exists(hugging_path):
-            convert_pt_to_hf(finetune_file, hugging_path, model_config)
-            
         if bert_finetuned:
-            print("Using Bert from hugging face:", finetune_file)
+            print(f"[VULATLM] Converting HF from PyTorch checkpoint: {finetune_file}")
+            convert_pt_to_hf(finetune_file, hugging_path, model_config)
             self.bert_model = AutoModel.from_pretrained(hugging_path).to(device)
         else:
             hf_model_name = model_config['model_name']
-            print(f"Using Bert from {hf_model_name}")
+            print(f"[VULATLM] Using Bert from {hf_model_name}")
             self.bert_model = AutoModel.from_pretrained(hf_model_name).to(device)
 
         ggnn_out_dim = gated_graph_conv_args["out_channels"]

@@ -1,6 +1,7 @@
 import glob
 import pickle
 import subprocess
+import shutil
 
 import pandas as pd
 import numpy as np
@@ -135,7 +136,9 @@ def convert_pt_to_hf(finetune_file, out, model_config):
     if model_config is None:
         raise ValueError("model_config must be provided to convert_pt_to_hf")
 
-    os.makedirs(out, exist_ok=True)
+    if os.path.exists(out):
+        shutil.rmtree(out)
+    os.makedirs(out)
 
     # Instantiate the configured classifier and load weights
     classifier_cls = model_config['classifier_class']
