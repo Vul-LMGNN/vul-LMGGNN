@@ -39,7 +39,7 @@ if __name__ == '__main__':
     context = configs.Process()
     Bertggnn = configs.BertGGNN()
     split_dir = PATHS.split
-    model_config = configs.MODEL_CONFIGS[args.model_type]
+    model_config = None
 
     gated_graph_conv_args = Bertggnn.model["gated_graph_conv_args"]
     emb_size = Bertggnn.model["emb_size"]
@@ -56,6 +56,7 @@ if __name__ == '__main__':
         print("Not using tokenizer")
         tokenizer = None
     else:
+        model_config = configs.MODEL_CONFIGS[args.model_type]
         finetune_file = os.path.join(
             os.path.dirname(Bertggnn.finetune_file),
             f"{model_config['finetune_suffix']}_finetune.pt"
@@ -207,28 +208,28 @@ if __name__ == '__main__':
         early_stopping = 0
         patience = 15
         
-        print(f"\nStarting training for {NUM_EPOCHS} epochs...")
-        print(f"Model will be saved to: {PATH}\n")
-        for epoch in range(1, NUM_EPOCHS + 1):
-            train(model, device, train_loader, optimizer, epoch)
-            loss, acc, precision, recall, f1 = validate(model, device, val_loader, epoch, 'Val')
-            losses.append(loss)
+        # print(f"\nStarting training for {NUM_EPOCHS} epochs...")
+        # print(f"Model will be saved to: {PATH}\n")
+        # for epoch in range(1, NUM_EPOCHS + 1):
+        #     train(model, device, train_loader, optimizer, epoch)
+        #     loss, acc, precision, recall, f1 = validate(model, device, val_loader, epoch, 'Val')
+        #     losses.append(loss)
             
-            if f1 > best_f1:
-                best_f1 = f1
-                early_stopping = 0
-                torch.save(model.state_dict(), PATH)
-                print(f"✓ New best F1: {best_f1:.4f} - Model saved!")
-            else:
-                early_stopping += 1
-                print(f"Early stopping counter: {early_stopping}/{patience}")
+        #     if f1 > best_f1:
+        #         best_f1 = f1
+        #         early_stopping = 0
+        #         torch.save(model.state_dict(), PATH)
+        #         print(f"✓ New best F1: {best_f1:.4f} - Model saved!")
+        #     else:
+        #         early_stopping += 1
+        #         print(f"Early stopping counter: {early_stopping}/{patience}")
 
-            if early_stopping >= patience:
-                print(f"\n⚠ Early stopping triggered at epoch {epoch}")
-                break
-            print()
-        print(f"\nTraining finished! Best F1: {best_f1:.4f}")
-        plot_validation_loss(losses, 'workspace/validation_loss.png')
+        #     if early_stopping >= patience:
+        #         print(f"\n⚠ Early stopping triggered at epoch {epoch}")
+        #         break
+        #     print()
+        # print(f"\nTraining finished! Best F1: {best_f1:.4f}")
+        # plot_validation_loss(losses, 'workspace/validation_loss.png')
 
         # Load best model and test
         state = torch.load(PATH, map_location=device)

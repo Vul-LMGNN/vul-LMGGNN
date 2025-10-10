@@ -29,6 +29,7 @@ class InputDataset(TorchDataset):
     def __getitem__(self, index):
         row = self.dataset.iloc[index]
         data = row.input
+        data.func = row.func
         if self.input_ids is not None:
             data.input_ids = self.input_ids[index].unsqueeze(0)
             data.attention_mask = self.attention_mask[index].unsqueeze(0)

@@ -36,7 +36,7 @@ class VULSAT(nn.Module):
         self.ggnn = GatedGraphConv(**gated_graph_conv_args).to(device)
         
         if bert_finetuned:
-            print(f"[VULATLM] Converting HF from PyTorch checkpoint: {finetune_file}")
+            print(f"[VULATLM] Converting HF and Using Bert from: {finetune_file}")
             convert_pt_to_hf(finetune_file, hugging_path, model_config)
             self.bert_model = AutoModel.from_pretrained(hugging_path).to(device)
         else:
