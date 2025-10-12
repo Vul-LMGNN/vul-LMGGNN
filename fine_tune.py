@@ -1,5 +1,4 @@
 import os
-import subprocess
 import numpy as np
 import torch
 import torch.nn.functional as F
@@ -12,10 +11,12 @@ from utils.figure.plot import plot_confusion_matrix, plot_roc_curve
 import configs
 from utils.data.helper import loads, check_split_exists
 from utils.data.input import train_val_test_split, load_split_datasets
+from utils.helper import get_best_gpu
 
 torch.manual_seed(2020)
 
 def encode_input(text, tokenizer, max_length: int = 128):
+    print("Max length for tokenizer:", max_length)
     input = tokenizer(text, max_length=max_length, truncation=True, padding='max_length', return_tensors='pt')
     return input.input_ids, input.attention_mask
 
@@ -128,26 +129,7 @@ def test(model, device, test_loader, figure_save_path: str = 'workspace/figure')
         test_loss, accuracy * 100, precision * 100, recall * 100, f1 * 100))
 
     return accuracy, precision, recall, f1
-    
 
-def get_all_gpus_info():
-    result = subprocess.run(
-        ["nvidia-smi", "--query-gpu=index,memory.total,memory.used,memory.free",
-         "--format=csv,noheader,nounits"],
-        stdout=subprocess.PIPE, text=True
-    )
-    gpus = []
-    for line in result.stdout.strip().split("\n"):
-        parts = line.split(",")
-        # Bỏ khoảng trắng dư thừa và convert
-        idx, total, used, free = [int(p.strip()) for p in parts]
-        gpus.append({"id": idx, "total": total, "used": used, "free": free})
-    return gpus
-
-def get_free_gpu():
-    gpus = get_all_gpus_info()
-    best_gpu = max(gpus, key=lambda x: x["free"])
-    return best_gpu["id"], gpus
 
 if  __name__ == '__main__':
     parser = ArgumentParser(description='Fine-tune Language Models for Vulnerability Detection')
@@ -172,25 +154,33 @@ if  __name__ == '__main__':
 
     split_dir = PATHS.split
     if check_split_exists(split_dir):
-        train_dataset, val_dataset, test_dataset, _, _ = load_split_datasets(split_dir, input_df, tokenizer=None)
+        train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = load_split_datasets(split_dir, input_df, tokenizer=None)
     else:
-        train_dataset, val_dataset, test_dataset, _, _ = train_val_test_split(input_df, shuffle=context.shuffle, save_path=split_dir, tokenizer=None)
+        train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = train_val_test_split(input_df, shuffle=context.shuffle, save_path=split_dir, tokenizer=None)
 
     train_df = train_dataset.dataset
     val_df = val_dataset.dataset
     test_df = test_dataset.dataset
+    test_short_df = test_short_dataset.dataset
+    test_long_df = test_long_dataset.dataset
 
     train_data = train_df["func"].tolist()
     val_data = val_df["func"].tolist()
     test_data = test_df["func"].tolist()
+    test_short_data = test_short_df["func"].tolist()
+    test_long_data = test_long_df["func"].tolist()
 
     train_labels = torch.tensor(train_df["target"].values).to(torch.int64)
     val_labels = torch.tensor(val_df["target"].values).to(torch.int64)
     test_labels = torch.tensor(test_df["target"].values).to(torch.int64)
+    test_short_labels = torch.tensor(test_short_df["target"].values).to(torch.int64)
+    test_long_labels = torch.tensor(test_long_df["target"].values).to(torch.int64)
 
     train_nums = train_df.index.tolist()
     val_nums = val_df.index.tolist()
     test_nums = test_df.index.tolist()
+    test_short_nums = test_short_df.index.tolist()
+    test_long_nums = test_long_df.index.tolist()
 
     batch_size = context.batch_size
     tokenizer = AutoTokenizer.from_pretrained(model_config['tokenizer_name'])
@@ -200,21 +190,22 @@ if  __name__ == '__main__':
     train_input_ids, train_attention_mask = encode_input(train_data, tokenizer)
     val_input_ids, val_attention_mask = encode_input(val_data, tokenizer)
     test_input_ids, test_attention_mask = encode_input(test_data, tokenizer)
+    test_short_input_ids, test_short_attention_mask = encode_input(test_short_data, tokenizer)
+    test_long_input_ids, test_long_attention_mask = encode_input(test_long_data, tokenizer)
 
     train_ds = CustomDataset(train_input_ids, train_attention_mask, train_labels, train_nums)
     val_ds = CustomDataset(val_input_ids, val_attention_mask, val_labels, val_nums)
     test_ds = CustomDataset(test_input_ids, test_attention_mask, test_labels, test_nums)
+    test_short_ds = CustomDataset(test_short_input_ids, test_short_attention_mask, test_short_labels, test_short_nums)
+    test_long_ds = CustomDataset(test_long_input_ids, test_long_attention_mask, test_long_labels, test_long_nums)
 
     train_loader = Data.DataLoader(train_ds, batch_size=batch_size, shuffle=True)
     val_loader = Data.DataLoader(val_ds, batch_size=batch_size, shuffle=False)
     test_loader = Data.DataLoader(test_ds, batch_size=batch_size, shuffle=False)
+    test_short_loader = Data.DataLoader(test_short_ds, batch_size=batch_size, shuffle=False)
+    test_long_loader = Data.DataLoader(test_long_ds, batch_size=batch_size, shuffle=False)
     
-    # Chọn GPU rảnh nhất
-    gpu_id, gpus_info = get_free_gpu()
-    print("Tình trạng tất cả GPU hiện tại:")
-    for g in gpus_info:
-        print(f"GPU {g['id']}: total={g['total']} MB, used={g['used']} MB, free={g['free']} MB")
-    print("\nChọn GPU có nhiều VRAM trống nhất:", gpu_id)
+    gpu_id = get_best_gpu()
     device = torch.device(f"cuda:{gpu_id}" if torch.cuda.is_available() else "cpu")
     print("Torch device =", device)
 
@@ -251,4 +242,9 @@ if  __name__ == '__main__':
 
     print(f"Training completed. Testing best model from epoch {best_epoch} (F1={best_f1:.4f})...")
     model_test.load_state_dict(torch.load(finetune_file, map_location=device))
+    print("Testing Full:")
     test(model_test, device, test_loader)
+    print("Testing Short:") 
+    test(model_test, device, test_short_loader)
+    print("Testing Long:")
+    test(model_test, device, test_long_loader)
