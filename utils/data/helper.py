@@ -27,6 +27,10 @@ def get_ratio(dataset, ratio):
     return dataset[:approx_size]
 
 
+def get_len_file(dataset, len_file):
+    return dataset[:len_file]
+
+
 def load(path, pickle_file, ratio=1):
     dataset = pd.read_pickle(os.path.join(path, pickle_file))
     dataset.info(memory_usage='deep')
@@ -38,15 +42,17 @@ def load(path, pickle_file, ratio=1):
 
 def write(data_frame: pd.DataFrame, path, file_name):
     data_frame.to_pickle(os.path.join(path, file_name))
-    
+
 
 def save_split_indices(indices_map, path, file_name='split_idx.pkl'):
     with open(os.path.join(path, file_name), 'wb') as f:
         pickle.dump(indices_map, f)
 
+
 def load_split_indices(path, file_name='split_idx.pkl'):
     with open(os.path.join(path, file_name), 'rb') as f:
         return pickle.load(f)
+
 
 def apply_filter(data_frame: pd.DataFrame, filter_func):
     return filter_func(data_frame)
@@ -97,11 +103,11 @@ def get_directory_files(directory):
     return [os.path.basename(file) for file in glob.glob(f"{directory}/*.pkl")]
 
 
-def loads(data_sets_dir, ratio=1):
+def loads(data_sets_dir, len_file=None):
     data_sets_files = sorted([f for f in listdir(data_sets_dir) if isfile(join(data_sets_dir, f))])
 
-    if ratio < 1:
-        data_sets_files = get_ratio(data_sets_files, ratio)
+    if len_file is not None:
+        data_sets_files = get_len_file(data_sets_files, len_file)
 
     dataset = load(data_sets_dir, data_sets_files[0])
     data_sets_files.remove(data_sets_files[0])

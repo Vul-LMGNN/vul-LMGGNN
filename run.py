@@ -23,14 +23,15 @@ DEVICE = FILES.get_device()
 
 if __name__ == '__main__':
     parser: ArgumentParser = ArgumentParser()
-    parser.add_argument('-m', '--modeLM', action='store_true', help='Specify the mode for LMTrain')
-    parser.add_argument('-bf', '--bert_finetuned', action='store_true', help='True if the BERT model is finetuned')
+    parser.add_argument('-lf', '--len_file', type=int, default=None, help='Use only a subset of data files for quick testing')
     parser.add_argument('-p', '--path', default="data/model/devign1.pt", help='Specify the path for the model')
     parser.add_argument('-t', '--train', action='store_true', help='Specify the mode for Train')
+    parser.add_argument('-bf', '--bert_finetuned', action='store_true', help='True if the BERT model is finetuned')
     parser.add_argument('-ef', '--export_features', action='store_true', help='Export graph features (JSONLines) for Reveal')
     parser.add_argument('-fo', '--feature_out', type=str, default='workspace/GGNNinput_graph_ggnn.jsonlines', help='Output JSONLines file path')
-    parser.add_argument('--use_vulat', action='store_true', help='Use VULATLM model (cross-attention)')
-    parser.add_argument('--use_vulsat', action='store_true', help='Use VULSAT model (self-attention)')
+    parser.add_argument('--model_train', type=str, default='devign1', 
+                        choices=['devign1', 'bertggcn', 'vulatlm', 'vulsat'], 
+                        help='Model to train')
     parser.add_argument('--model_type', type=str, default='none', 
                         choices=['graphcodebert', 'codebert', 'codet5p', 'codet5p-770m'],
                         help='Model type to use')
@@ -68,13 +69,13 @@ if __name__ == '__main__':
         print(f"Using tokenizer: {tokenizer_name}")
 
     print("Load input pkl file")
-    input_dataset = loads(PATHS.input)
+    input_dataset = loads(PATHS.input, args.len_file)
     train_loader, val_loader, test_loader, test_short_loader, test_long_loader = get_data_loader(input_dataset, split_dir, tokenizer, context)
 
     # Export features for Reveal
     if args.export_features:
         # Select model 
-        if args.use_vulat:
+        if args.model_train == 'vulatlm':
             feature_model = VULATLM(
                 gated_graph_conv_args=gated_graph_conv_args,
                 device=device,
@@ -87,7 +88,7 @@ if __name__ == '__main__':
                 export_feature=True,
                 model_config=model_config
             ).to(device)
-        elif args.use_vulsat:
+        elif args.model_train == 'vulsat':
             feature_model = VULSAT(
                 gated_graph_conv_args=gated_graph_conv_args,
                 device=device,
@@ -100,7 +101,7 @@ if __name__ == '__main__':
                 export_feature=True,
                 model_config=model_config
             ).to(device)
-        elif args.modeLM:
+        elif args.model_train == 'bertggcn':
             feature_model = BertGGCN(
                 gated_graph_conv_args, emb_size, device, 
                 hugging_path, finetune_file, args.bert_finetuned,
@@ -115,7 +116,7 @@ if __name__ == '__main__':
 
     if args.train:
         # Select model 
-        if args.use_vulat:
+        if args.model_train == 'vulatlm':
             model = VULATLM(
                 gated_graph_conv_args=gated_graph_conv_args,
                 device=device,
@@ -139,7 +140,7 @@ if __name__ == '__main__':
                 dropout=dropout,
                 model_config=model_config
             ).to(device)
-        elif args.use_vulsat:
+        elif args.model_train == 'vulsat':
             model = VULSAT(
                 gated_graph_conv_args=gated_graph_conv_args,
                 device=device,
@@ -163,7 +164,7 @@ if __name__ == '__main__':
                 dropout=dropout,
                 model_config=model_config
             ).to(device)
-        elif args.modeLM:
+        elif args.model_train == 'bertggcn':
             model = BertGGCN(gated_graph_conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned, model_config=model_config).to(device)
             model_test = BertGGCN(gated_graph_conv_args, emb_size, device, hugging_path, finetune_file, args.bert_finetuned, model_config=model_config).to(device)
         else:
