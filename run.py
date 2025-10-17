@@ -9,8 +9,8 @@ from models.Devign1 import Devign1
 from models.LMGNN import BertGGCN
 from models.VULATLM import VULATLM
 from models.VULSAT import VULSAT
-from utils.data.helper import loads
-from utils.data.process import get_data_loader
+from utils.data.helper import check_split_exists, loads
+from utils.data.input import load_split_datasets, train_val_test_split
 from utils.figure.plot import plot_validation_loss
 from utils.helper import get_best_gpu
 from utils.process.export_feature import export_feature
@@ -63,14 +63,18 @@ if __name__ == '__main__':
             f"{model_config['finetune_suffix']}_finetune.pt"
         )
         hugging_path = Bertggnn.hugging_path
-        
-        tokenizer_name = model_config.get('tokenizer_name')
-        tokenizer = AutoTokenizer.from_pretrained(tokenizer_name)
-        print(f"Using tokenizer: {tokenizer_name}")
 
     print("Load input pkl file")
     input_dataset = loads(PATHS.input, args.len_file)
-    train_loader, val_loader, test_loader, test_short_loader, test_long_loader = get_data_loader(input_dataset, split_dir, tokenizer, context)
+    if check_split_exists(split_dir):
+        train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = load_split_datasets(split_dir, input_dataset, max_length=128, model_config=model_config, device=device)
+    else:
+        train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = train_val_test_split(input_dataset, shuffle=context.shuffle, save_path=split_dir, max_length=128, model_config=model_config, device=device)
+    
+    # Create DataLoaders
+    train_loader, val_loader, test_loader, test_short_loader, test_long_loader = list(
+        map(lambda x: x.get_loader(context.batch_size, shuffle=context.shuffle),
+            [train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset]))
 
     # Export features for Reveal
     if args.export_features:
