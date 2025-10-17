@@ -23,18 +23,22 @@ DEVICE = FILES.get_device()
 
 if __name__ == '__main__':
     parser: ArgumentParser = ArgumentParser()
-    parser.add_argument('-lf', '--len_file', type=int, default=None, help='Use only a subset of data files for quick testing')
-    parser.add_argument('-p', '--path', default="data/model/devign1.pt", help='Specify the path for the model')
     parser.add_argument('-t', '--train', action='store_true', help='Specify the mode for Train')
+    parser.add_argument('-p', '--path', default="data/model/devign1.pt", help='Specify the path for the model')
+    parser.add_argument('-in', '--input_name', type=str, default='input', help='Input folder name')
+    parser.add_argument('-lf', '--len_file', type=int, default=None, help='Use only a subset of data files for quick testing')
     parser.add_argument('-bf', '--bert_finetuned', action='store_true', help='True if the BERT model is finetuned')
+    # Export features
     parser.add_argument('-ef', '--export_features', action='store_true', help='Export graph features (JSONLines) for Reveal')
     parser.add_argument('-fo', '--feature_out', type=str, default='workspace/GGNNinput_graph_ggnn.jsonlines', help='Output JSONLines file path')
+    # Model selection
     parser.add_argument('--model_train', type=str, default='devign1', 
                         choices=['devign1', 'bertggcn', 'vulatlm', 'vulsat'], 
                         help='Model to train')
     parser.add_argument('--model_type', type=str, default='none', 
                         choices=['graphcodebert', 'codebert', 'codet5p', 'codet5p-770m'],
                         help='Model type to use')
+    
     args = parser.parse_args()
 
     context = configs.Process()
@@ -47,6 +51,7 @@ if __name__ == '__main__':
     d_model = Bertggnn.model["d_model"]
     nhead = Bertggnn.model["nhead"]
     dropout = Bertggnn.model["dropout"]
+    input_path = os.path.join(PATHS.input, args.input_name)
 
     gpu_id = get_best_gpu()
     device = torch.device(f"cuda:{gpu_id}" if torch.cuda.is_available() else "cpu")
@@ -62,14 +67,17 @@ if __name__ == '__main__':
             os.path.dirname(Bertggnn.finetune_file),
             f"{model_config['finetune_suffix']}_finetune.pt"
         )
-        hugging_path = Bertggnn.hugging_path
+        hugging_path = os.path.join(
+            os.path.dirname(Bertggnn.finetune_file), 
+            f"{model_config['finetune_suffix']}_hf"
+        )
         
         tokenizer_name = model_config.get('tokenizer_name')
         tokenizer = AutoTokenizer.from_pretrained(tokenizer_name)
         print(f"Using tokenizer: {tokenizer_name}")
 
-    print("Load input pkl file")
-    input_dataset = loads(PATHS.input, args.len_file)
+    print("Load input pkl file from path:", input_path)
+    input_dataset = loads(input_path, args.len_file)
     train_loader, val_loader, test_loader, test_short_loader, test_long_loader = get_data_loader(input_dataset, split_dir, tokenizer, context)
 
     # Export features for Reveal
@@ -202,12 +210,16 @@ if __name__ == '__main__':
             ])
 
         best_f1 = 0.0
-        best_loss = float('inf')
         NUM_EPOCHS = context.epochs
         PATH = args.path
         losses = []
         early_stopping = 0
-        patience = 15
+        patience = 13
+        
+        if os.path.exists(PATH):
+            print(f"Loading existing model from {PATH}")
+            state = torch.load(PATH, map_location=device)
+            model.load_state_dict(state)
         
         print(f"\nStarting training for {NUM_EPOCHS} epochs...")
         print(f"Model will be saved to: {PATH}\n")
