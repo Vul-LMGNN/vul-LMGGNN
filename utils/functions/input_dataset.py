@@ -4,8 +4,12 @@ from torch_geometric.loader import DataLoader
 class InputDataset(TorchDataset):
     def __init__(self, dataset, tokenizer=None, max_length: int = 128):
         self.dataset = dataset
+        
+        # Embedding funcs
         self.tokenizer = tokenizer
         self.max_length = max_length
+        self.input_ids = None
+        self.attention_mask = None
 
         if self.tokenizer is not None:
             print(f"Encoding with tokenizer: {self.tokenizer.name_or_path} (max_length={self.max_length})")
@@ -19,9 +23,6 @@ class InputDataset(TorchDataset):
             )
             self.input_ids = encoded.input_ids
             self.attention_mask = encoded.attention_mask
-        else:
-            self.input_ids = None
-            self.attention_mask = None
 
     def __len__(self):
         return len(self.dataset)

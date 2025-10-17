@@ -5,9 +5,10 @@ conda activate /data2/inseclab/HuuNhien/vul-LMGGNN/venv
 # Training
 nohup python -u run.py \
  -t \
- -lf 25\
- -p "data/model/devign1-25k.pt" \
-> devign1-25k.txt 2>&1 &
+ -p "data/model/devign-graphcodebert.pt" \
+ --model_train bertggcn \
+ --model_type graphcodebert \
+> devign-graphcodebert.log 2>&1 &
 
 nohup python -u run.py \
  -t \

@@ -16,6 +16,7 @@ class BertGGCN(nn.Module):
         self.ggnn = GatedGraphConv(**gated_graph_conv_args).to(device)
         self.device = device
         self.export_feature = export_feature
+        self.k = 0.6
         
         if bert_finetuned:
             print(f"[VULATLM] Converting HF and Using Bert from: {finetune_file}")
@@ -25,47 +26,56 @@ class BertGGCN(nn.Module):
             hf_model_name = model_config['model_name']
             print(f"[VULATLM] Using Bert from {hf_model_name}")
             self.bert_model = AutoModel.from_pretrained(hf_model_name).to(device)
-
-        ggnn_out_dim = gated_graph_conv_args["out_channels"]
-        bert_out_dim = self.bert_model.config.hidden_size
-        combined_dim = ggnn_out_dim + bert_out_dim
-
-        # Normalize each modality separately to balance scales
-        self.ggnn_normalizer = nn.LayerNorm(ggnn_out_dim).to(device)
-        self.bert_normalizer = nn.LayerNorm(bert_out_dim).to(device)
-
-        self.combined_classifier = nn.Sequential(
-            nn.Linear(combined_dim, 256),
+            
+        # GNN
+        self.gnn_classifier = nn.Sequential(
+            nn.Linear(gated_graph_conv_args["out_channels"], 128), 
             nn.ReLU(),
-            nn.Dropout(0.5),
-            nn.Linear(256, 1)
+            nn.Dropout(0.5), 
+            nn.Linear(128, 1) 
         ).to(device)
-
-        print(f"[LMGNN] Fusion Method: Norm-Combine")
-        print(f"[LMGNN] GGNN Dim: {ggnn_out_dim}, BERT Dim: {bert_out_dim}, Combined Dim: {combined_dim}")
+        
+        # Transformer 
+        self.bert_dropout = nn.Dropout(0.1)
+        
+        # Detect encoder-decoder models (e.g., T5, CodeT5)
+        self.is_encoder_decoder = hasattr(self.bert_model, 'encoder') and hasattr(self.bert_model, 'decoder')
+        
+        if self.is_encoder_decoder:
+            bert_dim = self.bert_model.config.d_model  # Dành cho T5 / CodeT5
+        else:
+            bert_dim = self.bert_model.config.hidden_size  # Dành cho BERT / RoBERTa / GraphCodeBERT
+            
+        self.bert_classifier = nn.Linear(bert_dim, 1).to(device)
 
     def forward(self, data):
+        # Extract GNN features
         x_in, ast_edges, cfg_edges, cdg_edges, ddg_edges = data.x, data.ast_edge_index, data.cfg_edge_index, data.cdg_edge_index, data.ddg_edge_index
         edge_index = torch.cat([ast_edges, cfg_edges, cdg_edges, ddg_edges], dim=1)
-        
         x_gnn = self.ggnn(x_in, edge_index)
-        graph_representation = global_mean_pool(x_gnn, data.batch)
+        gnn_embedding = global_mean_pool(x_gnn, data.batch)
         
+        # Extract Transformer features
         input_ids, attention_mask = data.input_ids, data.attention_mask
-        cls_feats = self.bert_model(input_ids, attention_mask)[0][:, 0]
+        if self.is_encoder_decoder:
+            outputs = self.bert_model.encoder(
+                input_ids=input_ids.to(self.device),
+                attention_mask=attention_mask
+            )
+            last_hidden = outputs.last_hidden_state  # [B, L, D]
+            bert_embedding = (last_hidden * attention_mask.unsqueeze(-1)).sum(dim=1) / attention_mask.sum(dim=1, keepdim=True)
+        else:
+            outputs = self.bert_model(input_ids=input_ids.to(self.device), attention_mask=attention_mask)
+            bert_embedding = outputs[0][:, 0]
+        
+        # Classification
+        gnn_logits = self.gnn_classifier(gnn_embedding)
+        bert_logits = self.bert_classifier(self.bert_dropout(bert_embedding))
+        
+        # Fusion
+        fusion_logits = self.k * gnn_logits + (1 - self.k) * bert_logits
 
-        # Normalize each modality separately, then concatenate
-        norm_graph_feats = self.ggnn_normalizer(graph_representation)
-        norm_bert_feats = self.bert_normalizer(cls_feats)
-        
-        combined_features = torch.cat([norm_graph_feats, norm_bert_feats], dim=1)
-        
-        if self.export_feature:
-            return combined_features
-        
-        logits = self.combined_classifier(combined_features)
-        return logits
-
+        return fusion_logits
 
     def save(self, path):
         print(path)
