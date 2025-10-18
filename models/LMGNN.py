@@ -24,24 +24,23 @@ class BertGGCN(nn.Module):
             hf_model_name = model_config['model_name']
             print(f"[VULATLM] Using Bert from {hf_model_name}")
             self.bert_model = AutoModel.from_pretrained(hf_model_name).to(device)
-
+        
+        if self.is_encoder_decoder:
+            bert_dim = self.bert_model.config.d_model  # Dành cho T5 / CodeT5
+        else:
+            bert_dim = self.bert_model.config.hidden_size  # Dành cho BERT / RoBERTa / GraphCodeBERT 
+            
+        self.in_proj = nn.Linear(bert_dim + 1, gated_graph_conv_args['out_channels']).to(device)     
         self.is_encoder_decoder = hasattr(self.bert_model, 'encoder') and hasattr(self.bert_model, 'decoder')    
         self.dropout = nn.Dropout(0.1)
             
-        # GNN
-        self.in_proj = nn.Linear(emb_size, gated_graph_conv_args['out_channels']).to(device)
+        # Classifier
         self.gnn_classifier = nn.Sequential(
             nn.Linear(gated_graph_conv_args["out_channels"], 128), 
             nn.ReLU(),
             nn.Dropout(0.5), 
             nn.Linear(128, 1) 
-        ).to(device)
-        
-        # Transformer
-        if self.is_encoder_decoder:
-            bert_dim = self.bert_model.config.d_model  # Dành cho T5 / CodeT5
-        else:
-            bert_dim = self.bert_model.config.hidden_size  # Dành cho BERT / RoBERTa / GraphCodeBERT          
+        ).to(device)  
         self.bert_classifier = nn.Linear(bert_dim, 1).to(device)
 
     def forward(self, data):
