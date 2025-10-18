@@ -4,10 +4,9 @@
         "weight_decay" : 1.3e-6,
         "loss_lambda" : 1.3e-6,
         "finetune_file": "data/model/",
-        "hugging_path": "data/model/graphcodebert_finetune_hf",
         "model": {
             "gated_graph_conv_args": {"out_channels" : 256, "num_layers" : 3, "aggr" : "add", "bias": true},
-            "emb_size" : 101,
+            "emb_size" : 769,
             "d_model" : 512,
             "nhead" : 8,
             "dropout" : 0.3
@@ -22,7 +21,7 @@
         "cpg" : "data/cpg/",
         "joern" : "data/joern/",
         "raw" : "data/raw/",
-        "input" : "data/input/",
+        "input" : "data",
         "model" : "data/model/",
         "tokens" : "data/tokens/",
         "split" : "data/split/"
@@ -40,7 +39,7 @@
     "process" : {
         "epochs" : 150,
         "patience" : 10,    
-        "batch_size" : 16,
+        "batch_size" : 120,
         "dataset_ratio" : 0.2,
         "shuffle" : true
     }

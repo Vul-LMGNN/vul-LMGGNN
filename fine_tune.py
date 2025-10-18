@@ -133,6 +133,7 @@ def test(model, device, test_loader, figure_save_path: str = 'workspace/figure')
 
 if  __name__ == '__main__':
     parser = ArgumentParser(description='Fine-tune Language Models for Vulnerability Detection')
+    parser.add_argument('--input_name', type=str, default='input', help='Input folder name')
     parser.add_argument('--model_type', type=str, default='graphcodebert', 
                         choices=['graphcodebert', 'codebert', 'codet5p', 'codet5p-770m'],
                         help='Model type to fine-tune')
@@ -142,6 +143,7 @@ if  __name__ == '__main__':
     Bertggnn = configs.BertGGNN()
     context = configs.Process()
     
+    
     # Get model config
     model_config = configs.MODEL_CONFIGS[args.model_type]
     print(f"\n{'='*60}")
@@ -149,7 +151,9 @@ if  __name__ == '__main__':
     print(f"Model Name: {model_config['model_name']}")
     print(f"{'='*60}\n")
 
-    input_df = loads(PATHS.input)
+    input_path = os.path.join(PATHS.input, args.input_name)
+    input_df = loads(input_path)
+    print("Loading input from path: ", input_path)
     print(f"Total samples: {len(input_df)}")
 
     split_dir = PATHS.split

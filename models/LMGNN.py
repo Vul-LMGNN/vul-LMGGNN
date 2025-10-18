@@ -1,13 +1,11 @@
-import os
 import torch
 import torch.nn as nn
+
 from torch_geometric.nn import global_mean_pool
 from torch_geometric.nn.conv import GatedGraphConv
-
 from transformers import AutoModel
 
 from utils.data.helper import convert_pt_to_hf
-
 
 class BertGGCN(nn.Module):
     def __init__(self, gated_graph_conv_args, emb_size, device, hugging_path=None, finetune_file=None, bert_finetuned=False, export_feature=False, model_config=None):
@@ -26,19 +24,19 @@ class BertGGCN(nn.Module):
             hf_model_name = model_config['model_name']
             print(f"[VULATLM] Using Bert from {hf_model_name}")
             self.bert_model = AutoModel.from_pretrained(hf_model_name).to(device)
-
-        # Detect encoder-decoder models (e.g., T5, CodeT5)
+        
         self.is_encoder_decoder = hasattr(self.bert_model, 'encoder') and hasattr(self.bert_model, 'decoder')
 
         if self.is_encoder_decoder:
             bert_dim = self.bert_model.config.d_model  # Dành cho T5 / CodeT5
         else:
-            bert_dim = self.bert_model.config.hidden_size  # Dành cho BERT / RoBERTa / GraphCodeBERT
-        
-        self.in_proj = nn.Linear(bert_dim, gated_graph_conv_args["out_channels"])
+            bert_dim = self.bert_model.config.hidden_size  # Dành cho BERT / RoBERTa / GraphCodeBERT 
+            
+        self.in_proj = nn.Linear(bert_dim + 1, gated_graph_conv_args['out_channels']).to(device)     
+        self.is_encoder_decoder = hasattr(self.bert_model, 'encoder') and hasattr(self.bert_model, 'decoder')    
         self.dropout = nn.Dropout(0.1)
             
-        # Classifiers
+        # Classifier
         self.gnn_classifier = nn.Sequential(
             nn.Linear(gated_graph_conv_args["out_channels"], 128), 
             nn.ReLU(),
@@ -49,9 +47,9 @@ class BertGGCN(nn.Module):
 
     def forward(self, data):
         # Extract GNN features
-        x_in, ast_edges, cfg_edges, cdg_edges, ddg_edges = data.x, data.ast_edge_index, data.cfg_edge_index, data.cdg_edge_index, data.ddg_edge_index
+        x_in = data.x
         x_in = self.in_proj(self.dropout(x_in))
-        edge_index = torch.cat([ast_edges, cfg_edges, cdg_edges, ddg_edges], dim=1)
+        edge_index = torch.cat([data.ast_edge_index, data.cfg_edge_index, data.cdg_edge_index, data.ddg_edge_index], dim=1)
         x_gnn = self.ggnn(x_in, edge_index)
         gnn_embedding = global_mean_pool(x_gnn, data.batch)
         

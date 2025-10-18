@@ -5,22 +5,14 @@ conda activate /data2/inseclab/HuuNhien/vul-LMGGNN/venv
 # Training
 nohup python -u run.py \
  -t \
- -p "data/model/devign-graphcodebert.pt" \
- --model_train bertggcn \
- --model_type graphcodebert \
-> devign-graphcodebert.log 2>&1 &
-
-nohup python -u run.py \
- -t \
- --use_vulat \
- --model_type codet5p-770m \
- -p data/model/vulat-codet5p-770m-sap.pt \
-> vulat-codet5p-770m-sap-1.log 2>&1 &
+ -p "data/model/devign1.pt" \
+ --model_train devign1 \
+> devign1.log 2>&1 &
 
 # Fine-tuning
 nohup python -u fine_tune.py \
- --model_type codet5p-770m \
-> codet5p-770m-512.log 2>&1 &
+ --model_type codet5p \
+> test-codet5p.log 2>&1 &
 
 # Export features
 nohup python -u run.py \
