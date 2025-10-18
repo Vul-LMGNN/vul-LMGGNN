@@ -10,7 +10,6 @@ from models.VULATLM import VULATLM
 from models.VULSAT import VULSAT
 from utils.data.helper import check_split_exists, loads
 from utils.data.input import load_split_datasets, train_val_test_split
-from utils.figure.plot import plot_validation_loss
 from utils.helper import get_best_gpu
 from utils.process.export_feature import export_feature
 from utils.process.trainer import train, validate
@@ -49,7 +48,10 @@ if __name__ == '__main__':
     d_model = Bertggnn.model["d_model"]
     nhead = Bertggnn.model["nhead"]
     dropout = Bertggnn.model["dropout"]
+    
     input_path = os.path.join(PATHS.input, args.input_name)
+    gnn_file = Bertggnn.gnn_file
+    model_config = None
 
     gpu_id = get_best_gpu()
     device = torch.device(f"cuda:{gpu_id}" if torch.cuda.is_available() else "cpu")
@@ -62,10 +64,13 @@ if __name__ == '__main__':
             os.path.dirname(Bertggnn.finetune_file),
             f"{model_config['finetune_suffix']}_finetune.pt"
         )
-        hugging_path = Bertggnn.hugging_path
+        hugging_path = os.path.join(
+            os.path.dirname(Bertggnn.finetune_file),
+            f"{model_config['finetune_suffix']}_hf"
+        )
 
-    print("Load input pkl file")
-    input_dataset = loads(PATHS.input, args.len_file)
+    print("Load input pkl file from:", input_path)
+    input_dataset = loads(input_path, args.len_file)
     if check_split_exists(split_dir):
         train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = load_split_datasets(split_dir, input_dataset, max_length=128, model_config=model_config)
     else:
@@ -238,7 +243,6 @@ if __name__ == '__main__':
                 break
             print()
         print(f"\nTraining finished! Best F1: {best_f1:.4f}")
-        plot_validation_loss(losses, 'workspace/validation_loss.png')
 
         # Load best model and test
         state = torch.load(PATH, map_location=device)

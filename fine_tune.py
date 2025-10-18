@@ -137,9 +137,9 @@ if  __name__ == '__main__':
 
     split_dir = PATHS.split
     if check_split_exists(split_dir):
-        train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = load_split_datasets(split_dir, input_df, tokenizer=None)
+        train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = load_split_datasets(split_dir, input_df, model_config=None)
     else:
-        train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = train_val_test_split(input_df, shuffle=context.shuffle, save_path=split_dir, tokenizer=None)
+        train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = train_val_test_split(input_df, shuffle=context.shuffle, save_path=split_dir, model_config=None)
 
     train_df = train_dataset.dataset
     val_df = val_dataset.dataset

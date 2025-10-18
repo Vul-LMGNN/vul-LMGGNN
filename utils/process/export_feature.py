@@ -3,14 +3,9 @@ import json
 import torch
 from tqdm import tqdm
 from utils.functions.input_dataset import InputDataset
-from transformers import AutoTokenizer
 
 def export_feature(args, feature_model, device, input_dataset, context, model_config=None):
     os.makedirs(os.path.dirname(args.feature_out), exist_ok=True)  
-    
-    tokenizer = AutoTokenizer.from_pretrained(model_config['model_name'])
-
-    # Load trained weights (strict=False to allow missing classifier if needed)
     state = torch.load(args.path, map_location=device)
     missing, unexpected = feature_model.load_state_dict(state, strict=False)
     if len(missing) > 0:
@@ -21,7 +16,7 @@ def export_feature(args, feature_model, device, input_dataset, context, model_co
     feature_model.eval()
 
     # Export in original dataset order to align with split indices
-    full_dataset = InputDataset(input_dataset, tokenizer)
+    full_dataset = InputDataset(input_dataset, 128, model_config)
     full_loader = full_dataset.get_loader(context.batch_size, shuffle=False)
 
     with open(args.feature_out, 'w') as fout:
