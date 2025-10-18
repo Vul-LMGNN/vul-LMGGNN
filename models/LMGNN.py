@@ -33,7 +33,6 @@ class BertGGCN(nn.Module):
             bert_dim = self.bert_model.config.hidden_size  # Dành cho BERT / RoBERTa / GraphCodeBERT 
             
         self.in_proj = nn.Linear(bert_dim + 1, gated_graph_conv_args['out_channels']).to(device)     
-        self.is_encoder_decoder = hasattr(self.bert_model, 'encoder') and hasattr(self.bert_model, 'decoder')    
         self.dropout = nn.Dropout(0.1)
             
         # Classifier

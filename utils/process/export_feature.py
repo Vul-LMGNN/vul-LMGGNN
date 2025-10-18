@@ -3,9 +3,12 @@ import json
 import torch
 from tqdm import tqdm
 from utils.functions.input_dataset import InputDataset
+from transformers import AutoTokenizer
 
-def export_feature(args, feature_model, device, input_dataset, tokenizer, context):
+def export_feature(args, feature_model, device, input_dataset, context, model_config=None):
     os.makedirs(os.path.dirname(args.feature_out), exist_ok=True)  
+    
+    tokenizer = AutoTokenizer.from_pretrained(model_config['model_name'])
 
     # Load trained weights (strict=False to allow missing classifier if needed)
     state = torch.load(args.path, map_location=device)

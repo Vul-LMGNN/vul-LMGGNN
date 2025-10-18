@@ -44,7 +44,6 @@ if __name__ == '__main__':
     context = configs.Process()
     Bertggnn = configs.BertGGNN()
     split_dir = PATHS.split
-    model_config = None
 
     gated_graph_conv_args = Bertggnn.model["gated_graph_conv_args"]
     emb_size = Bertggnn.model["emb_size"]
@@ -58,10 +57,7 @@ if __name__ == '__main__':
     print("Torch device =", device)
 
     # Get tokenizer and finetune file for trainner
-    if args.model_type == 'none':
-        print("Not using tokenizer")
-        tokenizer = None
-    else:
+    if args.model_type != 'none':
         model_config = configs.MODEL_CONFIGS[args.model_type]
         finetune_file = os.path.join(
             os.path.dirname(Bertggnn.finetune_file),
@@ -72,9 +68,9 @@ if __name__ == '__main__':
     print("Load input pkl file")
     input_dataset = loads(PATHS.input, args.len_file)
     if check_split_exists(split_dir):
-        train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = load_split_datasets(split_dir, input_dataset, max_length=128, model_config=model_config, device=device)
+        train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = load_split_datasets(split_dir, input_dataset, max_length=128, model_config=model_config)
     else:
-        train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = train_val_test_split(input_dataset, shuffle=context.shuffle, save_path=split_dir, max_length=128, model_config=model_config, device=device)
+        train_dataset, val_dataset, test_dataset, test_short_dataset, test_long_dataset = train_val_test_split(input_dataset, shuffle=context.shuffle, save_path=split_dir, max_length=128, model_config=model_config)
     
     # Create DataLoaders
     train_loader, val_loader, test_loader, test_short_loader, test_long_loader = list(
@@ -120,7 +116,7 @@ if __name__ == '__main__':
         else:
             feature_model = Devign1(gated_graph_conv_args, device, export_feature=True).to(device)
 
-        export_feature(args, feature_model, device, input_dataset, tokenizer, context)
+        export_feature(args, feature_model, device, input_dataset, context, model_config)
         raise SystemExit(0)
 
     if args.train:
