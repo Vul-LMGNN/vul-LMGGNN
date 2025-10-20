@@ -1,8 +1,7 @@
 import os
-from argparse import ArgumentParser
-
 import torch
-from transformers import AutoTokenizer
+
+from argparse import ArgumentParser
 
 import configs
 from models.Devign1 import Devign1

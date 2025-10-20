@@ -7,7 +7,6 @@ from transformers import AutoTokenizer
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
 from tqdm import tqdm
 from argparse import ArgumentParser
-from utils.figure.plot import plot_confusion_matrix, plot_roc_curve
 import configs
 from utils.data.helper import loads, check_split_exists
 from utils.data.input import train_val_test_split, load_split_datasets
@@ -72,12 +71,6 @@ def val(model, device, test_loader, figure_save_path: str = 'workspace/figure'):
     recall = recall_score(y_true, y_pred)
     f1 = f1_score(y_true, y_pred)
 
-    plot_confusion_matrix(
-        y_true, y_pred,
-        save_path=os.path.join(figure_save_path, 'confusion_matrix_finetune_val.png'),
-        title='Confusion Matrix - Fine-tune Model (Validation)'
-    )
-
     print('Valid set: Average loss: {:.4f}, Accuracy: {:.2f}%, Precision: {:.2f}%, Recall: {:.2f}%, F1: {:.2f}%'.format(
         test_loss, accuracy * 100, precision * 100, recall * 100, f1 * 100))
 
@@ -110,20 +103,6 @@ def test(model, device, test_loader, figure_save_path: str = 'workspace/figure')
     precision = precision_score(y_true, y_pred)
     recall = recall_score(y_true, y_pred)
     f1 = f1_score(y_true, y_pred)
-
-    plot_confusion_matrix(
-        y_true, y_pred,
-        save_path=os.path.join(figure_save_path, 'confusion_matrix_finetune_test.png'),
-        title='Confusion Matrix - Fine-tune Model (Test)'
-    )
-    plot_roc_curve(
-        y_true, y_probs,
-        save_path=os.path.join(figure_save_path, 'roc_curve_finetune_test.png'),
-        title='ROC Curve - Fine-tune Model (Test)'
-    )
-    results_array = np.column_stack((y_true, y_pred, y_probs, num_list))
-    header_text = "True label, Predicted label, Predicted Probability"
-    np.savetxt(os.path.join(figure_save_path, 'results_finetune_test.txt'), results_array, fmt='%1.6f', delimiter='\t', header=header_text)
 
     print('Test set: Average loss: {:.4f}, Accuracy: {:.2f}%, Precision: {:.2f}%, Recall: {:.2f}%, F1: {:.2f}%'.format(
         test_loss, accuracy * 100, precision * 100, recall * 100, f1 * 100))

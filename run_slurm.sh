@@ -11,8 +11,9 @@ nohup python -u run.py \
 
 # Fine-tuning
 nohup python -u fine_tune.py \
- --model_type codet5p \
-> test-codet5p.log 2>&1 &
+ --model_type graphcodebert \
+ --input_name input-reveal \
+> test-graphcodebert.log 2>&1 &
 
 # Export features
 nohup python -u run.py \
