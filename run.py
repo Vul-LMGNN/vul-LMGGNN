@@ -50,7 +50,6 @@ if __name__ == '__main__':
     dropout = Bertggnn.model["dropout"]
     
     input_path = os.path.join(PATHS.input, args.input_name)
-    gnn_file = Bertggnn.gnn_file
     model_config = None
 
     gpu_id = get_best_gpu()

@@ -53,10 +53,6 @@ class VULATLM(nn.Module):
         print(f"[VULATLM] BERT initialized: {bert_dim} dims")
         print(f"[VULATLM] Cross-Attention: d_model={d_model}, nhead={nhead}")
         
-        # Input projection
-        self.dropout_in = nn.Dropout(0.1).to(device)
-        self.in_proj = nn.Linear(bert_dim + 1, gnn_dim).to(device)
-        
         # Direction 1: GNN → BERT
         self.gnn_q_proj = nn.Linear(gnn_dim, d_model).to(device)
         self.bert_k_proj = nn.Linear(bert_dim, d_model).to(device)
@@ -116,7 +112,6 @@ class VULATLM(nn.Module):
     
     def forward(self, data):
         x_in = data.x
-        x_in = self.in_proj(self.dropout_in(x_in))
         edge_index = torch.cat([
             data.ast_edge_index,
             data.cfg_edge_index,
