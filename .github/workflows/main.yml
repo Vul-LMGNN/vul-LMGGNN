@@ -26,4 +26,4 @@ jobs:
       - name: Run scan
         env:
           API_KEY: ${{ secrets.Goat_vul }}
-        run: sudo boman-cli-uat -a run -u https://qa.boman.ai -at d04f7d08-b57c-4fa7-ae90-63de2a3c3988 -ct 4941f85a-5453-4f94-9247-d5565b4bd116
+        run: sudo boman-cli-uat -a run -u https://qa.boman.ai -at c4c59c57-2c54-4790-8e95-755905ea1b9b -ct 4941f85a-5453-4f94-9247-d5565b4bd116
